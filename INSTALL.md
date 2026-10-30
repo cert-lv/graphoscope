@@ -5,7 +5,7 @@ As the service doesn't actively store all the results from the data sources, the
 
 ## Database
 
-Continue as **root**. `MongoDB` is being used as a local database. Install the latest version according the official tutorial: https://docs.mongodb.com/manual/administration/install-on-linux/.
+Continue as **root**. `MongoDB` is being used as a local database. Install the latest version according to the official tutorial: https://docs.mongodb.com/manual/administration/install-on-linux/.
 
 Start and enable a database service:
 ```sh

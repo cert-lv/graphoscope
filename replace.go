@@ -120,10 +120,10 @@ func (c *Cursor) replaceField(field string) string {
 /*
  * Check whether current node is nil
  */
-func (c *Cursor) isNilNode(i interface{}) bool {
+func (c *Cursor) isNilNode(i any) bool {
 	valueOf := reflect.ValueOf(i)
 	kind := valueOf.Kind()
-	isNullable := kind == reflect.Ptr || kind == reflect.Array || kind == reflect.Slice
+	isNullable := kind == reflect.Pointer || kind == reflect.Array || kind == reflect.Slice
 
 	return isNullable && valueOf.IsNil()
 }

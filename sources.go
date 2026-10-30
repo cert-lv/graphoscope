@@ -14,7 +14,7 @@ import (
 
 var (
 	// Loaded plugins
-	plugins map[string]interface{}
+	plugins map[string]any
 
 	// Collectors for the preconfigured data sources.
 	// Is a map of data source's name -> related plugin
@@ -37,7 +37,7 @@ var (
  * Load plugins from a configured directory
  */
 func loadPlugins() error {
-	plugins = make(map[string]interface{})
+	plugins = make(map[string]any)
 
 	// Load several types of plugins
 	for _, group := range []string{"sources", "processors", "outputs"} {
@@ -86,24 +86,6 @@ func loadPlugins() error {
 				return fmt.Errorf("Unexpected plugin version type in '%s': %T, '*string' expected", name, pVersion)
 			}
 
-			// Assert that loaded symbol is of a desired type
-			// and make plugin globally available
-			// switch group {
-			// case "source":
-			// 	plugin, ok := symPlugin.(pdk.SourcePlugin)
-			// 	plugins[*pName] = plugin
-			// case "process":
-			// 	plugin, ok := symPlugin.(pdk.ProcessPlugin)
-			// 	plugins[*pName] = plugin
-			// case "output":
-			// 	plugin, ok := symPlugin.(pdk.OutputPlugin)
-			// 	plugins[*pName] = plugin
-			// }
-
-			// if !ok {
-			// 	return fmt.Errorf("Invalid plugin's type of '%s': %T, all methods must be implemented", name, symPlugin)
-			// }
-
 			plugins[*pName] = symPlugin
 
 			log.Info().
@@ -122,9 +104,9 @@ func setupCollectors() error {
 	// Clear old content
 	collectors = make(map[string]pdk.SourcePlugin)
 
-	files, err := os.ReadDir(config.Definitions + "/sources")
+	definitions, err := db.getDefinitions()
 	if err != nil {
-		return fmt.Errorf("Can't read directory '%s': %s", config.Definitions+"/sources", err.Error())
+		return fmt.Errorf("Can't get definitions: %s", err.Error())
 	}
 
 	// A map of data sources fields,
@@ -134,49 +116,57 @@ func setupCollectors() error {
 	// Reset flag in case collectors are reloaded without service restart
 	nonGlobalExist = false
 
-	for _, f := range files {
-		// Skip not YAML files
-		name := f.Name()
-		if len(name) <= 5 || name[len(name)-5:] != ".yaml" {
+	for _, label := range definitions["sources"] {
+		def, err := db.getDefinition(label)
+		if err != nil {
+			log.Error().Msgf("Can't load definition '%s': %s", label, err.Error())
 			continue
 		}
 
-		def, err := loadSource(config.Definitions + "/sources/" + name)
+		source := &pdk.Source{}
+		err = yaml.Unmarshal([]byte(def.Content), &source)
 		if err != nil {
-			log.Error().Msgf("Can't load source file '%s': %s", name, err.Error())
+			log.Error().Msgf("Can't unmarshall definition '%s': %s", label, err.Error())
 			continue
 		}
+
+		// Set default values if not specified
+		if source.Timeout == 0*time.Second {
+			source.Timeout = 60 * time.Second
+		}
+
+		source.Label = label
 
 		// Use needed plugin
-		collector, ok := plugins[def.Plugin].(pdk.SourcePlugin)
+		plugin, ok := plugins[source.Plugin].(pdk.SourcePlugin)
 		if !ok {
 			log.Error().
-				Str("source", def.Name).
-				Str("plugin", def.Plugin).
+				Str("source", source.Name).
+				Str("plugin", source.Plugin).
 				Msg("No such plugin required by a collector")
 			continue
 		}
 
 		// Clone interface to avoid pointers in "collectors" to the same value
-		collectorIntf := reflect.New(reflect.TypeOf(collector).Elem())
+		collectorIntf := reflect.New(reflect.TypeOf(plugin).Elem())
 		clone := collectorIntf.Interface().(pdk.SourcePlugin)
 
 		// Close previous connection if exists
 		err = clone.Stop()
 		if err != nil {
 			log.Error().
-				Str("source", def.Name).
-				Str("plugin", def.Plugin).
+				Str("source", source.Name).
+				Str("plugin", source.Plugin).
 				Msg("Can't stop collector: " + err.Error())
 			continue
 		}
 
 		// Set current unique parameters
-		err = clone.Setup(def, config.Limit)
+		err = clone.Setup(source, config.Limit)
 		if err != nil {
 			log.Error().
-				Str("source", def.Name).
-				Str("plugin", def.Plugin).
+				Str("source", source.Name).
+				Str("plugin", source.Plugin).
 				Msg("Can't setup: " + err.Error())
 			continue
 		}
@@ -185,8 +175,8 @@ func setupCollectors() error {
 		list, err := clone.Fields()
 		if err != nil {
 			log.Error().
-				Str("source", def.Name).
-				Str("plugin", def.Plugin).
+				Str("source", source.Name).
+				Str("plugin", source.Plugin).
 				Msg("Can't get fields: " + err.Error())
 		}
 
@@ -206,18 +196,18 @@ func setupCollectors() error {
 		}
 
 		// Merge field names with a global list
-		fields[def.Name] = list
+		fields[source.Name] = list
 
 		if !clone.Conf().InGlobal {
 			nonGlobalExist = true
 		}
 
 		// Store collectors to be usable by the end-users
-		collectors[def.Name] = clone
+		collectors[source.Name] = clone
 
 		log.Info().
-			Str("source", def.Name).
-			Str("plugin", def.Plugin).
+			Str("source", source.Name).
+			Str("plugin", source.Plugin).
 			Msg("Collector initialized")
 	}
 
@@ -231,54 +221,60 @@ func setupProcessors() error {
 	// Clear old content
 	processors = []pdk.ProcessorPlugin{}
 
-	files, err := os.ReadDir(config.Definitions + "/processors")
+	definitions, err := db.getDefinitions()
 	if err != nil {
-		return fmt.Errorf("Can't read directory '%s': %s", config.Definitions+"/processors", err.Error())
+		return fmt.Errorf("Can't get definitions: %s", err.Error())
 	}
 
-	for _, f := range files {
-		// Skip not YAML files
-		name := f.Name()
-		if len(name) <= 5 || name[len(name)-5:] != ".yaml" {
+	for _, label := range definitions["processors"] {
+		def, err := db.getDefinition(label)
+		if err != nil {
+			log.Error().Msgf("Can't load definition '%s': %s", label, err.Error())
 			continue
 		}
 
-		def, err := loadProcessor(config.Definitions + "/processors/" + name)
+		processor := &pdk.Processor{}
+		err = yaml.Unmarshal([]byte(def.Content), &processor)
 		if err != nil {
-			log.Error().Msgf("Can't load processor file '%s': %s", name, err.Error())
+			log.Error().Msgf("Can't unmarshall definition '%s': %s", label, err.Error())
 			continue
+		}
+
+		// Set default values if not specified
+		if processor.Timeout == 0*time.Second {
+			processor.Timeout = 60 * time.Second
 		}
 
 		// Use needed plugin
-		processor, ok := plugins[def.Plugin].(pdk.ProcessorPlugin)
+		plugin, ok := plugins[processor.Plugin].(pdk.ProcessorPlugin)
 		if !ok {
 			log.Error().
-				Str("process", def.Name).
-				Str("plugin", def.Plugin).
+				Str("process", processor.Name).
+				Str("plugin", processor.Plugin).
 				Msg("No such plugin required by a processor")
 			continue
 		}
 
 		// Clone interface to avoid pointers in "processors" to the same value
-		processorIntf := reflect.New(reflect.TypeOf(processor).Elem())
+		processorIntf := reflect.New(reflect.TypeOf(plugin).Elem())
 		clone := processorIntf.Interface().(pdk.ProcessorPlugin)
 
 		// Close previous connection if exists
 		err = clone.Stop()
 		if err != nil {
 			log.Error().
-				Str("process", def.Name).
-				Str("plugin", def.Plugin).
+				Str("process", processor.Name).
+				Str("plugin", processor.Plugin).
 				Msg("Can't stop processor: " + err.Error())
 			continue
 		}
 
 		// Set current unique parameters
-		err = clone.Setup(def)
+		err = clone.Setup(processor)
 		if err != nil {
 			log.Error().
-				Str("process", def.Name).
-				Str("plugin", def.Plugin).
+				Str("process", processor.Name).
+				Str("plugin", processor.Plugin).
 				Msg("Can't setup: " + err.Error())
 			continue
 		}
@@ -287,70 +283,10 @@ func setupProcessors() error {
 		processors = append(processors, clone)
 
 		log.Info().
-			Str("processor", def.Name).
-			Str("plugin", def.Plugin).
+			Str("processor", processor.Name).
+			Str("plugin", processor.Plugin).
 			Msg("Processor initialized")
 	}
 
 	return nil
-}
-
-/*
- * Load data source configuration file
- */
-func loadSource(filename string) (*pdk.Source, error) {
-	confFile, err := os.Open(filename)
-	if err != nil {
-		return nil, fmt.Errorf("Can't open: " + err.Error())
-	}
-
-	fi, _ := confFile.Stat()
-	buffer := make([]byte, fi.Size())
-	_, err = confFile.Read(buffer)
-	if err != nil {
-		return nil, fmt.Errorf("Can't read: " + err.Error())
-	}
-
-	source := &pdk.Source{}
-	err = yaml.Unmarshal(buffer, &source)
-	if err != nil {
-		return nil, fmt.Errorf("Can't unmarshall: " + err.Error())
-	}
-
-	// Set default values if not specified
-	if source.Timeout == 0*time.Second {
-		source.Timeout = 60 * time.Second
-	}
-
-	return source, nil
-}
-
-/*
- * Load processor configuration file
- */
-func loadProcessor(filename string) (*pdk.Processor, error) {
-	confFile, err := os.Open(filename)
-	if err != nil {
-		return nil, fmt.Errorf("Can't open: " + err.Error())
-	}
-
-	fi, _ := confFile.Stat()
-	buffer := make([]byte, fi.Size())
-	_, err = confFile.Read(buffer)
-	if err != nil {
-		return nil, fmt.Errorf("Can't read: " + err.Error())
-	}
-
-	processor := &pdk.Processor{}
-	err = yaml.Unmarshal(buffer, &processor)
-	if err != nil {
-		return nil, fmt.Errorf("Can't unmarshall: " + err.Error())
-	}
-
-	// Set default values if not specified
-	if processor.Timeout == 0*time.Second {
-		processor.Timeout = 60 * time.Second
-	}
-
-	return processor, nil
 }

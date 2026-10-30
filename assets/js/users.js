@@ -22,17 +22,17 @@ class Users {
         const users = this;
 
         // Button to clear user's password
-        $('.ui.button.reset').on('click', (e) => {
+        $('.ui.button.user.reset').on('click', (e) => {
             users.apply(e.target.dataset.username, 'reset-password');
         });
 
         // Button to delete account
-        $('.ui.button.delete').on('click', (e) => {
+        $('.ui.button.user.delete').on('click', (e) => {
             users.apply(e.target.dataset.username, 'delete');
         });
 
         // Toggle admin rights
-        $('.ui.checkbox.admin').checkbox({
+        $('.ui.checkbox.user.admin').checkbox({
             onChange: function() {
                 users.apply(this.dataset.username, 'admin-' + this.checked);
             }

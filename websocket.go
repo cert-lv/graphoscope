@@ -182,6 +182,12 @@ func (a *Account) listen() {
 			a.delete()
 		case "settings":
 			a.settingsHandler(message.Data)
+		case "definition-load":
+			a.definitionLoadHandler(message.Data)
+		case "definition-save":
+			a.definitionSaveHandler(message.Data)
+		case "definition-delete":
+			a.definitionDeleteHandler(message.Data)
 		case "users":
 			a.usersHandler(message.Data)
 		case "reload":
@@ -299,11 +305,11 @@ func (a *Account) commonHandler(data string, datetime string) {
 	// contains relations, stats and error
 	response := &APIresponse{}
 	// A list of unique neighbours to display on a Web GUI right panel
-	responseNeighbors := [][2]interface{}{}
+	responseNeighbors := [][2]any{}
 
 	if len(queries) > 1 {
 		nodes := []string{}
-		results := [][]map[string]interface{}{}
+		results := [][]map[string]any{}
 
 		for _, query := range queries {
 			field := strings.SplitN(query, "='", 2)
@@ -326,8 +332,8 @@ func (a *Account) commonHandler(data string, datetime string) {
 		firsts := results[0]
 
 		for _, first := range firsts {
-			firstFrom := first["from"].(map[string]interface{})["id"]
-			firstTo := first["to"].(map[string]interface{})["id"]
+			firstFrom := first["from"].(map[string]any)["id"]
+			firstTo := first["to"].(map[string]any)["id"]
 
 			// Skip cases when selected FROM node is a neighbor of the TO node
 			if a.queriesInclude(nodes, firstFrom, firstTo) {
@@ -338,8 +344,8 @@ func (a *Account) commonHandler(data string, datetime string) {
 				result := results[i]
 
 				for _, edge := range result {
-					edgeFrom := edge["from"].(map[string]interface{})["id"]
-					edgeTo := edge["to"].(map[string]interface{})["id"]
+					edgeFrom := edge["from"].(map[string]any)["id"]
+					edgeTo := edge["to"].(map[string]any)["id"]
 
 					// Skip cases when selected FROM node is a neighbor of the TO node
 					if a.queriesInclude(nodes, edgeFrom, edgeTo) {
@@ -356,7 +362,7 @@ func (a *Account) commonHandler(data string, datetime string) {
 							if node == edgeFrom {
 								// Skip dublicate entries
 								if !a.commonNeighborsInclude(responseNeighbors, edgeTo) {
-									responseNeighbors = append(responseNeighbors, [2]interface{}{edge["to"].(map[string]interface{})["group"], edgeTo})
+									responseNeighbors = append(responseNeighbors, [2]any{edge["to"].(map[string]any)["group"], edgeTo})
 									includes = true
 									break
 								}
@@ -368,7 +374,7 @@ func (a *Account) commonHandler(data string, datetime string) {
 								if node == edgeTo {
 									// Skip dublicate entries
 									if !a.commonNeighborsInclude(responseNeighbors, edgeFrom) {
-										responseNeighbors = append(responseNeighbors, [2]interface{}{edge["from"].(map[string]interface{})["group"], edgeFrom})
+										responseNeighbors = append(responseNeighbors, [2]any{edge["from"].(map[string]any)["group"], edgeFrom})
 										break
 									}
 								}
@@ -389,7 +395,7 @@ func (a *Account) commonHandler(data string, datetime string) {
  * In some cases one selected node is a direct neighbor of another node,
  * we shouldn't return any of them
  */
-func (a *Account) queriesInclude(queries []string, from, to interface{}) bool {
+func (a *Account) queriesInclude(queries []string, from, to any) bool {
 	i := 0
 
 	for _, query := range queries {
@@ -408,7 +414,7 @@ func (a *Account) queriesInclude(queries []string, from, to interface{}) bool {
 /*
  * Helper function to return only unique neighbors for the right Web GUI panel
  */
-func (a *Account) commonNeighborsInclude(values [][2]interface{}, field interface{}) bool {
+func (a *Account) commonNeighborsInclude(values [][2]any, field any) bool {
 	for _, value := range values {
 		if value[1] == field {
 			return true

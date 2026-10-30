@@ -40,8 +40,8 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Response to send back
 	response := &APIresponse{
-		Relations: []map[string]interface{}{},
-		Stats:     make(map[string]interface{}),
+		Relations: []map[string]any{},
+		Stats:     make(map[string]any),
 	}
 
 	// Authenticate user
@@ -116,9 +116,9 @@ func querySources(source, sql string, showLimited, includeDebug bool, username s
 
 	// Response to send back
 	response := &APIresponse{
-		Relations: []map[string]interface{}{},
-		Stats:     make(map[string]interface{}),
-		Debug:     make(map[string]interface{}),
+		Relations: []map[string]any{},
+		Stats:     make(map[string]any),
+		Debug:     make(map[string]any),
 	}
 
 	// Check cache first

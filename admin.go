@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net"
 	"net/http"
 	"regexp"
@@ -40,6 +41,23 @@ type GraphSettings struct {
 	Hover           bool   `bson:"hover"`
 	MultiSelect     bool   `bson:"multiSelect"`
 	HideEdgesOnDrag bool   `bson:"hideEdgesOnDrag"`
+}
+
+/*
+ * Configurable YAML definition.
+ * Accessible to admins only at Web GUI settings -> "Administration".
+ *
+ * Possible Types:
+ *   - source
+ *   - processor
+ *   - output
+ */
+type Definition struct {
+	ID string `bson:"_id" json:"_id"`
+
+	Type    string `bson:"type"    json:"type"`
+	Content string `bson:"content" json:"content"`
+	Enable  bool   `bson:"enable"  json:"enable"`
 }
 
 /*
@@ -105,6 +123,16 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 		msg = err.Error()
 	}
 
+	definitions, err := db.getDefinitions()
+	if err != nil {
+		log.Error().
+			Str("ip", ip).
+			Str("username", username).
+			Msg("Can't get definitions: " + err.Error())
+
+		msg = err.Error()
+	}
+
 	accounts, err := db.getAccounts()
 	if err != nil {
 		log.Error().
@@ -119,6 +147,7 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 		Account:       account,
 		Accounts:      accounts,
 		GraphSettings: settings,
+		Definitions:   definitions,
 		Error:         msg,
 	}
 
@@ -141,9 +170,9 @@ func (a *Account) settingsHandler(settings string) {
 		log.Info().
 			Str("ip", a.Session.IP).
 			Str("username", a.Username).
-			Msg("Not enough rights to set UI settings")
+			Msg("No permissions to set UI settings")
 
-		a.send("error", "Not enough rights to set UI settings.", "Can't save!")
+		a.send("error", "No permissions to set UI settings.", "Can't save!")
 		return
 	}
 
@@ -356,6 +385,180 @@ func (a *Account) settingsHandler(settings string) {
 }
 
 /*
+ * Handle 'definition-load' websocket command to load definition by label
+ */
+func (a *Account) definitionLoadHandler(label string) {
+	// Drop non-admin users request
+	if !a.Admin && config.Environment == "prod" {
+		log.Info().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("No permissions to load definition")
+
+		a.send("error", "No permissions to load definition.", "Can't load!")
+		return
+	}
+
+	definition, err := db.getDefinition(label)
+	if err != nil {
+		log.Error().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Str("definition", label).
+			Msg("Can't load definition: " + err.Error())
+
+		a.send("error", "Can't load definition: "+err.Error(), "Can't load!")
+		return
+	}
+
+	bytes, err := json.Marshal(definition)
+	if err != nil {
+		log.Error().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("Can't marshal definition: " + err.Error())
+	}
+
+	a.send("definition", string(bytes), "")
+
+	log.Info().
+		Str("ip", a.Session.IP).
+		Str("username", a.Username).
+		Str("definition", label).
+		Msg("Definition loaded")
+}
+
+/*
+ * Handle 'definition-save' websocket command to save plugin definition
+ */
+func (a *Account) definitionSaveHandler(data string) {
+
+	// Drop non-admin users request
+	if !a.Admin && config.Environment == "prod" {
+		log.Info().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("No permissions to set definition")
+
+		a.send("error", "No permissions to set definition.", "Can't save!")
+		return
+	}
+
+	var definition *Definition
+
+	err := json.Unmarshal([]byte(data), &definition)
+	if err != nil {
+		log.Info().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("Error parsing definition object: " + err.Error())
+
+		a.send("error", "Error parsing definition object.", "Can't save!")
+		return
+	}
+
+	err = db.setDefinition(definition)
+	if err != nil {
+		log.Error().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("Can't save definition: " + err.Error())
+
+		a.send("error", "Can't save definition: "+err.Error(), "Can't save!")
+		return
+	}
+
+	definitions, err := db.getDefinitions()
+	if err != nil {
+		log.Error().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("Can't get definitions: " + err.Error())
+
+		a.send("error", "Can't get definitions: "+err.Error(), "Can't save!")
+		return
+	}
+
+	bytes, err := json.Marshal(definitions)
+	if err != nil {
+		log.Error().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("Can't marshal definitions: " + err.Error())
+
+		a.send("error", "Can't marshal definitions: "+err.Error(), "Can't save!")
+		return
+	}
+
+	a.send("definition-updated", string(bytes), "")
+
+	log.Info().
+		Str("ip", a.Session.IP).
+		Str("username", a.Username).
+		Msg("Definition saved")
+}
+
+/*
+ * Handle 'definition-deleted' websocket command to deleted plugin definition
+ */
+func (a *Account) definitionDeleteHandler(data string) {
+
+	// Drop non-admin users request
+	if !a.Admin && config.Environment == "prod" {
+		log.Info().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Str("definition", data).
+			Msg("No permissions to delete definition")
+
+		a.send("error", "No permissions to delete definition.", "Can't delete!")
+		return
+	}
+
+	// Delete definition if exists
+	err := db.deleteDefinition(data)
+	if err != nil && err != errSessionNotExists {
+		log.Error().
+			Str("username", a.Username).
+			Str("definition", data).
+			Msg("Can't delete definition: " + err.Error())
+
+		a.send("error", "Can't delete definition: "+err.Error(), "Can't delete!")
+		return
+	}
+
+	definitions, err := db.getDefinitions()
+	if err != nil {
+		log.Error().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("Can't get definitions: " + err.Error())
+
+		a.send("error", "Can't get definitions: "+err.Error(), "Can't delete!")
+		return
+	}
+
+	bytes, err := json.Marshal(definitions)
+	if err != nil {
+		log.Error().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("Can't marshal definitions: " + err.Error())
+
+		a.send("error", "Can't marshal definitions: "+err.Error(), "Can't delete!")
+		return
+	}
+
+	a.send("definition-updated", string(bytes), "")
+
+	log.Info().
+		Str("ip", a.Session.IP).
+		Str("username", a.Username).
+		Str("definition", data).
+		Msg("Definition deleted")
+}
+
+/*
  * Handle 'users' websocket command to manage users.
  *
  * Acceptable commands:
@@ -371,9 +574,9 @@ func (a *Account) usersHandler(data string) {
 		log.Info().
 			Str("ip", a.Session.IP).
 			Str("username", a.Username).
-			Msg("Not enough rights to set users options")
+			Msg("No permissions to set users options")
 
-		a.send("error", "Not enough rights to set users options.", "Error!")
+		a.send("error", "No permissions to set users options.", "Error!")
 		return
 	}
 
@@ -503,7 +706,7 @@ func (a *Account) usersHandler(data string) {
  * Reload collectors and processors.
  *
  * This allows:
- *   - To reload definition files
+ *   - To reload definitions
  *   - To recreate dropped connections
  *   - To refresh the list of fields to query for the Web GUI autocomplete
  */

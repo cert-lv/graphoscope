@@ -395,7 +395,7 @@ func (a *Account) processUploads(filename string, upload *Upload) error {
 			rDebug += "\n\nDebug info: " + line + "\n"
 
 			for source, section := range response.Debug {
-				if len(section.(map[string]interface{})) == 0 {
+				if len(section.(map[string]any)) == 0 {
 					continue
 				}
 

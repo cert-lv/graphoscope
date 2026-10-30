@@ -18,14 +18,14 @@ import (
  */
 type APIresponse struct {
 	// Graph relations data
-	Relations []map[string]interface{} `json:"relations,omitempty"`
+	Relations []map[string]any `json:"relations,omitempty"`
 
 	// Statistics (like Top 10)
 	// when the amount of returned results exceeds the limit
-	Stats map[string]interface{} `json:"stats,omitempty"`
+	Stats map[string]any `json:"stats,omitempty"`
 
 	// Queries debug info in case user requests it
-	Debug map[string]interface{} `json:"debug,omitempty"`
+	Debug map[string]any `json:"debug,omitempty"`
 
 	// If some data source returns an error this message will be shown.
 	// Graph data or statistics will be returned as well
@@ -103,7 +103,7 @@ func (a *APIresponse) format(f string) string {
 			}
 
 			for source, section := range a.Debug {
-				if len(section.(map[string]interface{})) == 0 {
+				if len(section.(map[string]any)) == 0 {
 					continue
 				}
 
@@ -131,7 +131,7 @@ func (a *APIresponse) format(f string) string {
 /*
  * Format the given single object
  */
-func formatTo(data interface{}, format string) (string, error) {
+func formatTo(data any, format string) (string, error) {
 	if format == "table" {
 		// JSON to CSV
 		// to get all the existing headers

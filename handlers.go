@@ -54,6 +54,9 @@ type TemplateData struct {
 	// Graph UI settings
 	GraphSettings *GraphSettings
 
+	// Connections and processors definition names
+	Definitions map[string][]string
+
 	// Service runs in a Development or Production environment
 	Environment string
 

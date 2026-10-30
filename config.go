@@ -23,7 +23,6 @@ type Config struct {
 	} `yaml:"server"`
 
 	Environment       string `yaml:"environment"`
-	Definitions       string `yaml:"definitions"`
 	Plugins           string `yaml:"plugins"`
 	Limit             int    `yaml:"limit"`
 	StabilizationTime int    `yaml:"stabilizationTime"`
@@ -50,18 +49,19 @@ type Config struct {
 	Docs     string `yaml:"docs"`
 
 	Database struct {
-		URL        string `yaml:"url"`
-		Name       string `yaml:"name"`
-		User       string `yaml:"user"`
-		Password   string `yaml:"password"`
-		Users      string `yaml:"users"`
-		Dashboards string `yaml:"dashboards"`
-		Notes      string `yaml:"notes"`
-		Sessions   string `yaml:"sessions"`
-		Cache      string `yaml:"cache"`
-		Settings   string `yaml:"settings"`
-		Timeout    int    `yaml:"timeout"`
-		CacheTTL   int32  `yaml:"cacheTTL"`
+		URL         string `yaml:"url"`
+		Name        string `yaml:"name"`
+		User        string `yaml:"user"`
+		Password    string `yaml:"password"`
+		Users       string `yaml:"users"`
+		Dashboards  string `yaml:"dashboards"`
+		Notes       string `yaml:"notes"`
+		Sessions    string `yaml:"sessions"`
+		Definitions string `yaml:"definitions"`
+		Cache       string `yaml:"cache"`
+		Settings    string `yaml:"settings"`
+		Timeout     int    `yaml:"timeout"`
+		CacheTTL    int32  `yaml:"cacheTTL"`
 	} `yaml:"database"`
 
 	Sessions *struct {

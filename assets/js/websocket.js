@@ -123,6 +123,16 @@ class Websocket {
                 this.application.dashboards.deleted(message.data, message.extra);
                 break;
 
+            // Definition loaded
+            case 'definition':
+                this.application.definitions.loaded(message.data);
+                break;
+
+            // Definition saved/deleted
+            case 'definition-updated':
+                this.application.definitions.updated(message.data);
+                break;
+
             // User's upload queue to be processed and downloads list
             case 'upload-lists':
                 this.application.actions.lists(message.data, message.extra);

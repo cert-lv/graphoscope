@@ -35,9 +35,6 @@ server:
 #   prod -> log events to the file only
 environment: dev
 
-# Data sources, processors and outputs definitions directory
-definitions: definitions
-
 # Plugins directory
 plugins: plugins
 

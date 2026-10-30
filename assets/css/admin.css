@@ -54,6 +54,72 @@
 }
 
 /*
+ * Definitions
+ */
+.ui.grid.definitions .row:nth-child(3),
+.ui.grid.definitions .row:nth-child(4) {
+    padding-top: 8px;
+}
+.ui.selection.definition.dropdown,
+.ui.save.definition.button,
+.ui.delete.definition.button,
+.ui.save-as.definition.button {
+    width: calc(100% - 8px);
+}
+.ui.save.definition.button,
+.ui.delete.definition.button,
+.ui.save-as.definition.button {
+    float: right;
+    margin-right: 0;
+}
+.ui.save-as.definition.button {
+    border: 1px solid #ffffff;
+}
+.ui.selection.definition-type.dropdown {
+    min-width: 10px;
+}
+.ui.selection.definition-type.dropdown,
+.ui.save-as.definition.input {
+    width: 100%;
+}
+#definition-label {
+    padding-bottom: 0.6em;
+}
+.ui.definition.button > .icon {
+    margin: 0 !important;
+}
+.ui.toggle.definition.checkbox {
+    margin-right: 8px;
+}
+#sources-definitions,
+#processors-definitions,
+#outputs-definitions {
+    display: none;
+}
+.CodeMirror {
+    border-radius: .28571429rem;
+    border: 1px solid rgba(34, 36, 38, .15);
+    font-family: 'Roboto Mono' !important;
+    height: auto;
+    min-height: 300px;
+}
+.CodeMirror-scroll {
+    height: auto;
+    min-height: 300px;
+    overflow-y: hidden;
+    overflow-x: auto;
+}
+.CodeMirror-focused .CodeMirror-selected {
+    background: #ffe0c0 !important;
+}
+.CodeMirror-selected {
+    background: rgba(0, 30, 30, .05) !important;
+}
+.CodeMirror-gutters {
+    background-color: rgba(0, 30, 30, .05);
+}
+
+/*
  * Users mng
  */
 .ui.grid.users > .row {

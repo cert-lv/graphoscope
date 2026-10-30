@@ -32,6 +32,9 @@ type Database struct {
 	// this collection. Sessions expire after a predefined time
 	Sessions *mongo.Collection
 
+	// Definitions of connections and processors
+	Definitions *mongo.Collection
+
 	// Registered users
 	Users *mongo.Collection
 
@@ -54,10 +57,10 @@ type Database struct {
  */
 type Cache struct {
 	// Graph relations data
-	Relations []map[string]interface{} `bson:"relations"`
+	Relations []map[string]any `bson:"relations"`
 
 	// Statistics info
-	Stats map[string]interface{} `bson:"stats"`
+	Stats map[string]any `bson:"stats"`
 
 	// Record creation timestamp for the TTL
 	Ts time.Time `bson:"ts"`
@@ -92,12 +95,13 @@ func setupDatabase() error {
 
 	// Set global variable
 	db = &Database{
-		Sessions:   client.Database(config.Database.Name).Collection(config.Database.Sessions),
-		Users:      client.Database(config.Database.Name).Collection(config.Database.Users),
-		Dashboards: client.Database(config.Database.Name).Collection(config.Database.Dashboards),
-		Notes:      client.Database(config.Database.Name).Collection(config.Database.Notes),
-		Cache:      client.Database(config.Database.Name).Collection(config.Database.Cache),
-		Settings:   client.Database(config.Database.Name).Collection(config.Database.Settings),
+		Sessions:    client.Database(config.Database.Name).Collection(config.Database.Sessions),
+		Definitions: client.Database(config.Database.Name).Collection(config.Database.Definitions),
+		Users:       client.Database(config.Database.Name).Collection(config.Database.Users),
+		Dashboards:  client.Database(config.Database.Name).Collection(config.Database.Dashboards),
+		Notes:       client.Database(config.Database.Name).Collection(config.Database.Notes),
+		Cache:       client.Database(config.Database.Name).Collection(config.Database.Cache),
+		Settings:    client.Database(config.Database.Name).Collection(config.Database.Settings),
 	}
 
 	db.prepare()
@@ -149,6 +153,32 @@ func (d *Database) prepare() {
 		}
 
 		log.Info().Msg("Graph UI settings prepared")
+	}
+
+	definition := &Definition{}
+
+	err = d.Definitions.FindOne(ctx, bson.M{}).Decode(definition)
+	if err == mongo.ErrNoDocuments {
+		content, err := loadFileIntoString("files/demo.yaml.example")
+		if err != nil {
+			log.Error().Msg("Can't prepare demo definition: " + err.Error())
+			return
+		}
+
+		definition = &Definition{
+			ID:      "demo",
+			Type:    "source",
+			Content: content,
+			Enable:  true,
+		}
+
+		_, err = d.Definitions.InsertOne(ctx, definition)
+		if err != nil {
+			log.Error().Msg("Can't prepare demo definition: " + err.Error())
+			return
+		}
+
+		log.Info().Msg("Demo definition prepared")
 	}
 }
 
@@ -493,7 +523,7 @@ func (d *Database) getCache(query string) (*Cache, error) {
  * Cache the data sources responses.
  * Receives user's query as a key, relations and statistics from data sources
  */
-func (d *Database) setCache(query string, relations []map[string]interface{}, stats map[string]interface{}) {
+func (d *Database) setCache(query string, relations []map[string]any, stats map[string]any) {
 	cache := &Cache{
 		Relations: relations,
 		Stats:     stats,
@@ -605,6 +635,122 @@ func (d *Database) getGraphSettings() (*GraphSettings, error) {
 	err := d.Settings.FindOne(ctx, filter).Decode(settings)
 
 	return settings, err
+}
+
+/*
+ * YAML plugins definitions
+ */
+
+/*
+ * Update definition
+ */
+func (d *Database) setDefinition(obj *Definition) error {
+	filter := bson.M{"_id": obj.ID}
+	update := bson.M{"$set": obj}
+
+	opts := options.UpdateOne().SetUpsert(true)
+
+	ctx, cancel := d.newContext()
+	defer cancel()
+
+	_, err := d.Definitions.UpdateOne(ctx, filter, update, opts)
+	if err != nil {
+		log.Error().Msg("Can't update definition: " + err.Error())
+		return err
+	}
+
+	return nil
+}
+
+/*
+ * Get definition by label
+ */
+func (d *Database) getDefinition(label string) (*Definition, error) {
+	definition := &Definition{}
+	filter := bson.M{"_id": label}
+
+	ctx, cancel := d.newContext()
+	defer cancel()
+
+	err := d.Definitions.FindOne(ctx, filter).Decode(definition)
+	if err != nil {
+		return nil, err
+	}
+
+	return definition, nil
+}
+
+/*
+ * Get all definitions names
+ */
+func (d *Database) getDefinitions() (map[string][]string, error) {
+	definitions := map[string][]string{
+		"sources":    {},
+		"processors": {},
+		"outputs":    {},
+	}
+
+	// Find all entries
+	ctx, cancel := d.newContext()
+	defer cancel()
+
+	cursor, err := d.Definitions.Find(ctx, bson.M{})
+	if err != nil {
+		return definitions, err
+	}
+	defer cursor.Close(ctx)
+
+	// Decode results one by one
+	for cursor.Next(ctx) {
+		result := &Definition{}
+
+		err := cursor.Decode(&result)
+		if err != nil {
+			return definitions, err
+		}
+
+		switch result.Type {
+		case "source":
+			definitions["sources"] = append(definitions["sources"], result.ID)
+		case "processor":
+			definitions["processors"] = append(definitions["processors"], result.ID)
+		case "output":
+			definitions["outputs"] = append(definitions["outputs"], result.ID)
+		default:
+			log.Error().Msg("Unknown definition type: " + result.Type)
+		}
+
+	}
+	if err := cursor.Err(); err != nil {
+		return definitions, err
+	}
+
+	return definitions, nil
+}
+
+/*
+ * Delete definition by label
+ */
+func (d *Database) deleteDefinition(label string) error {
+	filter := bson.M{"_id": label}
+
+	ctx, cancel := d.newContext()
+	defer cancel()
+
+	res, err := d.Definitions.DeleteOne(ctx, filter)
+	if err != nil {
+		return err
+	}
+
+	if res.DeletedCount == 0 {
+		log.Debug().
+			Str("id", label).
+			Msg("No definitions were deleted")
+
+		return fmt.Errorf("No definitions were deleted")
+	}
+
+	return nil
 }
 
 /*

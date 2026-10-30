@@ -323,7 +323,7 @@ func (a *Account) delete() {
 /*
  * Update one account's field in a database
  */
-func (a *Account) update(field string, value interface{}) error {
+func (a *Account) update(field string, value any) error {
 	filter := bson.M{"username": a.Username}
 	update := bson.M{"$set": bson.M{
 		field: value,

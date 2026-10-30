@@ -20,6 +20,9 @@ window.addEventListener('DOMContentLoaded', function() {
             // Global graph settings
             this.settings = new Settings(this);
 
+            // Data connections definitions
+            this.definitions = new Definitions(this);
+
             // Registered users management
             this.users = new Users(this);
 

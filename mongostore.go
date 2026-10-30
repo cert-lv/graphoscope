@@ -288,7 +288,7 @@ func (s *MongoStore) findOne(session *gsessions.Session) error {
 func (s *MongoStore) insertOne(session *gsessions.Session) (*mongo.InsertOneResult, error) {
 	// initialize a mongo session to insert
 	mongoSession := &MongoSession{
-		Data:     make(map[string]interface{}, len(session.Values)),
+		Data:     make(map[string]any, len(session.Values)),
 		Modified: bson.NewDateTimeFromTime(time.Now()),
 		Expires:  bson.NewDateTimeFromTime(time.Now().Add(time.Duration(s.defaultCookie.MaxAge) * time.Second)),
 		TTL:      bson.NewDateTimeFromTime(time.Now()),
@@ -320,7 +320,7 @@ func (s *MongoStore) updateOne(session *gsessions.Session) (*mongo.UpdateResult,
 
 	// initialize a mongo session to insert
 	mongoSession := &MongoSession{
-		Data:     make(map[string]interface{}, len(session.Values)),
+		Data:     make(map[string]any, len(session.Values)),
 		Modified: bson.NewDateTimeFromTime(time.Now()),
 		Expires:  bson.NewDateTimeFromTime(time.Now().Add(time.Duration(s.defaultCookie.MaxAge) * time.Second)),
 		TTL:      bson.NewDateTimeFromTime(time.Now()),

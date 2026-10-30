@@ -5,7 +5,8 @@ An interactive solution to access multiple independent data sources from a commo
 
 ![](assets/img/screen.png)
 
-Contains a list of by default available data sources plugins. 3rd party plugins are also possible. Example workflow if all needed data sources are connected:
+Contains a list of by default available data sources plugins.
+3rd party plugins are also possible. Example workflow if all needed data sources are connected:
 
 1. IP address only is know at the beginning, use it as initial query
 2. From Passive DNS find related **domain names**
@@ -13,7 +14,8 @@ Contains a list of by default available data sources plugins. 3rd party plugins 
 4. From clients database find institution contact person's **email**
 5. From leaked passwords database find where that email was used and secret **passwords**
 
-At the end of `IP address -> Institution -> Contact person's email -> Password` process there could be a possible explanation why something bad has happened to the institution's server.
+At the end of `IP address -> Institution -> Contact person's email -> Password`
+process there could be a possible explanation why something bad has happened to the institution's server.
 
 
 ## Features
@@ -114,11 +116,14 @@ Check a built-in documentation, section `Administration`.
 
 ## Usage from Web GUI
 
-With a connected demo data source ([files/demo.csv](files/demo.csv)) select it from a sources dropdown and request all people with an age over **30**:
+With a connected demo data source ([files/demo.csv](files/demo.csv)) select it
+from a sources dropdown and request all people with an age over **30**:
 ```sql
 age > 30
 ```
-Then extend the graph by searching for more of John's neighbors - right click on `John` and choose `Search Demo` to search for more data in a `Demo` data source. We find that **Jennifer** and **Kate** also are his friends:
+Then extend the graph by searching for more of John's neighbors -
+right click on `John` and choose `Search Demo` to search for more data
+in a `Demo` data source. We find that **Jennifer** and **Kate** also are his friends:
 
 ![ui-demo](assets/img/ui-demo.gif)
 
@@ -189,7 +194,8 @@ Response example for the first query:
 
 ## Fields to use in queries
 
-`sources/*.yaml` data sources definitions allow to create common query fields, like **ip**, **domain**, **datetime**, etc. Other fields come from a related data source.
+YAML data sources definitions allow to create common query fields,
+like **ip**, **domain**, **datetime**, etc. Other fields come from a related data source.
 
 
 ## TODO & ideas
@@ -257,7 +263,9 @@ Response example for the first query:
 
 ![](assets/img/cef.png)
 
-From 01/09/2021 to 30/06/2024 development of Graphoscope is being co-funded by European Commission through the Connecting Europe Facility action entitled "Joint Threat Analysis Network", action number 2020-EU-IA-0260.
+From 01/09/2021 to 30/06/2024 development of Graphoscope is being co-funded by
+European Commission through the Connecting Europe Facility action
+entitled "Joint Threat Analysis Network", action number 2020-EU-IA-0260.
 
 
 ## License

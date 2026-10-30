@@ -52,9 +52,9 @@ On `Actions` tab some actions can be made without restarting the service. For ex
 After a production environment installation is completed it includes a CSV file as a first demo data source:
 
 - CSV file with all the data included, headers in the first line - `/opt/graphoscope/files/demo.csv`
-- Graphoscope data source definition - `/opt/graphoscope/definitions/sources/demo.yaml`
+- Data source definition is generated automatically on fresh installation
 
-... simple list of 10 people and their friends. The first query could be requesting all people with an age over **30**:
+... simple list of people and their friends. The first query could be requesting all people with an age over **30**:
 ```sql
 FROM demo WHERE age > 30
 ```
@@ -73,13 +73,20 @@ At this point users can continue reading **UI** and **Search** documentation sec
 
 ## New data source
 
-To add a new data source the only thing that is required is to add its definition in `definitions/sources/` directory. Definition step by step:
+To add a new data source go to GUI menu `Administration` -> `Definitions`:
 
-Data source name to query by users, its Web GUI display label and icon:
+1. Set its unique label,
+2. Set type to `Source`,
+3. Check enabled,
+4. Insert definition YAML,
+5. Click `Save As`.
+
+Single source definition step by step:
+
+Data source name to query by users, its Web GUI display icon:
 
 ```yaml
 name: demo
-label: Demo
 icon: database
 ```
 Plugin to use:
@@ -135,7 +142,7 @@ relations:
         search: name
 ```
 
-For more parameters and details check example file `definitions/sources/source.yaml.example`.
+For more parameters and details check example file `files/source.yaml.example`.
 
 
 ## Fields autocomplete
@@ -185,7 +192,7 @@ During queries several things happen in a background like SQL to Elasticsearch J
 
 ## Custom graph elements style
 
-It's possible to customize the style of graph nodes. The previous data source definition contained `group: name` and `group: country` - two styling groups, similar to the CSS classnames. To set your own styles change directory to the service's location and create a new file based on the example:
+It's possible to customize the style of graph nodes. Previous data source definition contained `group: name` and `group: country` - two styling groups, similar to the CSS classnames. To set your own styles change directory to the service's location and create a new file based on the example:
 ```sh
 cd /opt/graphoscope/
 ls files/groups.json
@@ -264,7 +271,7 @@ Result:
 
 A cheatsheet of possible icons codes: [https://fontawesome.com/cheatsheet](https://fontawesome.com/cheatsheet). Limitations and tips:
 
-- Can use `circularImage` shape instead of `image` to make an image to be a circle. Example: [https://visjs.github.io/vis-network/examples/network/nodeStyles/circularImages.html](https://visjs.github.io/vis-network/examples/network/nodeStyles/circularImages.html)
+- Can use `circularImage` shape instead of `image` to make an image to be a circle. [Example](https://visjs.github.io/vis-network/examples/network/nodeStyles/circularImages.html)
 - Images must be uploaded first. For example, to the `assets/img/icons`
 - Selected nodes do NOT change their background color
 - Size of the font icon will always stay the same, independently of the neighbors count

@@ -31,7 +31,6 @@ compile:
 	tar -czvf build/$(IMAGE_NAME)-linux-amd64-v$(VERSION).tar.gz \
 	          assets \
 	          certs/graphoscope.* \
-	          definitions/{outputs,processors,sources}/*.yaml.example \
 	          docs \
 	          files/graphoscope.service \
 	          files/*.example \
@@ -53,16 +52,15 @@ install:
 	# Prepare needed folders
 	mkdir -p /etc/$(IMAGE_NAME)/certs
 	mkdir -p $(REMOTE_PATH)/{files,upload}
-	mkdir -p $(REMOTE_PATH)/definitions/{outputs,processors,sources}
 	mkdir -p /var/log/$(IMAGE_NAME)
 
 	# Copy the content
-	cp graphoscope.yaml.example              /etc/$(IMAGE_NAME)/graphoscope.yaml
-	cp certs/graphoscope.*                   /etc/$(IMAGE_NAME)/certs/
-	cp definitions/sources/demo.yaml.example $(REMOTE_PATH)/definitions/sources/demo.yaml
-	cp files/groups.json.example             $(REMOTE_PATH)/files/groups.json
-	cp files/formats.yaml.example            $(REMOTE_PATH)/files/formats.yaml
-	cp files/demo.csv                        $(REMOTE_PATH)/files/
+	cp graphoscope.yaml.example   /etc/$(IMAGE_NAME)/graphoscope.yaml
+	cp certs/graphoscope.*        /etc/$(IMAGE_NAME)/certs/
+	cp files/*.example            $(REMOTE_PATH)/files/
+	cp files/groups.json.example  $(REMOTE_PATH)/files/groups.json
+	cp files/formats.yaml.example $(REMOTE_PATH)/files/formats.yaml
+	cp files/demo.csv             $(REMOTE_PATH)/files/
 
 	chmod 600 /etc/$(IMAGE_NAME)/graphoscope.yaml
 	chmod 600 /etc/$(IMAGE_NAME)/certs/*
@@ -88,16 +86,15 @@ install-remote:
 	# Prepare needed folders
 	ssh $(REMOTE) mkdir -p /etc/$(IMAGE_NAME)/certs
 	ssh $(REMOTE) mkdir -p $(REMOTE_PATH)/{files,plugins,upload}
-	ssh $(REMOTE) mkdir -p $(REMOTE_PATH)/definitions/{outputs,processors,sources}
 	ssh $(REMOTE) mkdir -p /var/log/$(IMAGE_NAME)
 
 	# Copy the content
-	scp graphoscope.yaml.example              $(REMOTE):/etc/$(IMAGE_NAME)/graphoscope.yaml
-	scp certs/graphoscope.*                   $(REMOTE):/etc/$(IMAGE_NAME)/certs/
-	scp definitions/sources/demo.yaml.example $(REMOTE):$(REMOTE_PATH)/definitions/sources/demo.yaml
-	scp files/groups.json.example             $(REMOTE):$(REMOTE_PATH)/files/groups.json
-	scp files/formats.yaml.example            $(REMOTE):$(REMOTE_PATH)/files/formats.yaml
-	scp files/demo.csv                        $(REMOTE):$(REMOTE_PATH)/files/
+	scp graphoscope.yaml.example   $(REMOTE):/etc/$(IMAGE_NAME)/graphoscope.yaml
+	scp certs/graphoscope.*        $(REMOTE):/etc/$(IMAGE_NAME)/certs/
+	scp files/*.example            $(REMOTE_PATH)/files/
+	scp files/groups.json.example  $(REMOTE):$(REMOTE_PATH)/files/groups.json
+	scp files/formats.yaml.example $(REMOTE):$(REMOTE_PATH)/files/formats.yaml
+	scp files/demo.csv             $(REMOTE):$(REMOTE_PATH)/files/
 
 	ssh $(REMOTE) chmod 600 /etc/$(IMAGE_NAME)/graphoscope.yaml
 	ssh $(REMOTE) chmod 600 /etc/$(IMAGE_NAME)/certs/*

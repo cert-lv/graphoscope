@@ -110,7 +110,7 @@ Specific fields can recognizable by all data sources, for example:
 
 That means you can query `ip=10.10.1.1` even if the data source does NOT contain such field, but something like `host_address`. Other fields can be taken from a specific source.
 
-`NOTE:` This feature has to be configured by the administrator in the data sources YAML definition files.
+`NOTE:` This feature has to be configured by the administrator in the data sources YAML definitions.
 
 
 ## Hide visible nodes

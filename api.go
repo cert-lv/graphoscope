@@ -121,6 +121,18 @@ func querySources(source, sql string, showLimited, includeDebug bool, username s
 		Debug:     make(map[string]any),
 	}
 
+	// Skip non-existing/disabled sources
+	_, ok := collectors[source]
+	if !ok && source != "global" {
+		log.Info().
+			Str("username", username).
+			Str("sql", sql).
+			Msg("Non-existing source requested")
+
+		response.Error = "Non-existing source requested: " + source
+		return response
+	}
+
 	// Check cache first
 	if config.Database.CacheTTL != 0 {
 		cache, err := db.getCache(sql)

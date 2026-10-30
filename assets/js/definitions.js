@@ -177,7 +177,7 @@ class Definitions {
         const types = {
             sources:    document.getElementById('sources-definitions'),
             processors: document.getElementById('processors-definitions'),
-            outputs:    document.getElementById('outputs-definitions')
+            //outputs:    document.getElementById('outputs-definitions')
         }
 
         for (const type in types) {

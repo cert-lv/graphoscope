@@ -159,26 +159,45 @@ func (d *Database) prepare() {
 
 	err = d.Definitions.FindOne(ctx, bson.M{}).Decode(definition)
 	if err == mongo.ErrNoDocuments {
-		content, err := loadFileIntoString("files/demo.yaml.example")
+		sourceDemo, err := loadFileIntoString("files/source.yaml.example")
 		if err != nil {
-			log.Error().Msg("Can't prepare demo definition: " + err.Error())
+			log.Error().Msg("Can't prepare demo source definition: " + err.Error())
+			return
+		}
+
+		processorDemo, err := loadFileIntoString("files/processor.yaml.example")
+		if err != nil {
+			log.Error().Msg("Can't prepare demo processor definition: " + err.Error())
 			return
 		}
 
 		definition = &Definition{
-			ID:      "demo",
+			ID:      "Source demo",
 			Type:    "source",
-			Content: content,
+			Content: sourceDemo,
 			Enable:  true,
 		}
 
 		_, err = d.Definitions.InsertOne(ctx, definition)
 		if err != nil {
-			log.Error().Msg("Can't prepare demo definition: " + err.Error())
+			log.Error().Msg("Can't insert demo source definition: " + err.Error())
 			return
 		}
 
-		log.Info().Msg("Demo definition prepared")
+		definition = &Definition{
+			ID:      "Processor demo",
+			Type:    "processor",
+			Content: processorDemo,
+			Enable:  false,
+		}
+
+		_, err = d.Definitions.InsertOne(ctx, definition)
+		if err != nil {
+			log.Error().Msg("Can't insert demo processor definition: " + err.Error())
+			return
+		}
+
+		log.Info().Msg("Demo definitions prepared")
 	}
 }
 
@@ -687,7 +706,7 @@ func (d *Database) getDefinitions() (map[string][]string, error) {
 	definitions := map[string][]string{
 		"sources":    {},
 		"processors": {},
-		"outputs":    {},
+		//"outputs":    {},
 	}
 
 	// Find all entries
@@ -714,8 +733,8 @@ func (d *Database) getDefinitions() (map[string][]string, error) {
 			definitions["sources"] = append(definitions["sources"], result.ID)
 		case "processor":
 			definitions["processors"] = append(definitions["processors"], result.ID)
-		case "output":
-			definitions["outputs"] = append(definitions["outputs"], result.ID)
+		// case "output":
+		// 	definitions["outputs"] = append(definitions["outputs"], result.ID)
 		default:
 			log.Error().Msg("Unknown definition type: " + result.Type)
 		}

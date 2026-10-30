@@ -123,6 +123,12 @@ func setupCollectors() error {
 			continue
 		}
 
+		// Skip disabled collectors
+		if !def.Enable {
+			log.Info().Msgf("Skip definition: %s", label)
+			continue
+		}
+
 		source := &pdk.Source{}
 		err = yaml.Unmarshal([]byte(def.Content), &source)
 		if err != nil {
@@ -230,6 +236,12 @@ func setupProcessors() error {
 		def, err := db.getDefinition(label)
 		if err != nil {
 			log.Error().Msgf("Can't load definition '%s': %s", label, err.Error())
+			continue
+		}
+
+		// Skip disabled processors
+		if !def.Enable {
+			log.Info().Msgf("Skip definition: %s", label)
 			continue
 		}
 

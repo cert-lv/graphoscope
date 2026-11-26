@@ -8,6 +8,17 @@ import (
 	yaml "gopkg.in/yaml.v3"
 )
 
+var (
+	MONGO_HOST                = getEnvVar("MONGO_HOST", "mongodb:27017")
+	MONGO_DB_NAME             = getEnvVar("MONGO_DB_NAME", "graphoscope")
+	MONGO_USER                = getEnvVar("MONGO_USER", "graphoscope")
+	MONGO_PASSWORD            = getEnvVar("MONGO_PASSWORD", "password")
+	GRAPHOSCOPE_ROOT_USER     = getEnvVar("GRAPHOSCOPE_ROOT_USER", "root")
+	GRAPHOSCOPE_ROOT_PASSWORD = getEnvVar("GRAPHOSCOPE_ROOT_PASSWORD", "password")
+	AUTHENTICATION_KEY        = getEnvVar("AUTHENTICATION_KEY", "new-authentication-key1234567890new-authentication-key1234567890")
+	ENCRYPTION_KEY            = getEnvVar("ENCRYPTION_KEY", "new-encryption-keynew-encryption")
+)
+
 /*
  * Structure to store all the service settings.
  * Check "graphoscope.yaml.example" file for a detailed all fields description
@@ -49,10 +60,6 @@ type Config struct {
 	Docs     string `yaml:"docs"`
 
 	Database struct {
-		URL         string `yaml:"url"`
-		Name        string `yaml:"name"`
-		User        string `yaml:"user"`
-		Password    string `yaml:"password"`
 		Users       string `yaml:"users"`
 		Dashboards  string `yaml:"dashboards"`
 		Notes       string `yaml:"notes"`
@@ -65,10 +72,8 @@ type Config struct {
 	} `yaml:"database"`
 
 	Sessions *struct {
-		TTL               int    `yaml:"ttl"`
-		CookieName        string `yaml:"cookieName"`
-		AuthenticationKey string `yaml:"authenticationKey"`
-		EncryptionKey     string `yaml:"encryptionKey"`
+		TTL        int    `yaml:"ttl"`
+		CookieName string `yaml:"cookieName"`
 	} `yaml:"sessions"`
 }
 
@@ -96,4 +101,15 @@ func loadConfig() error {
 	}
 
 	return nil
+}
+
+/*
+ * Load environment variable
+ */
+func getEnvVar(key, fallback string) string {
+	if value, exists := os.LookupEnv(key); exists {
+		return value
+	}
+
+	return fallback
 }

@@ -89,11 +89,11 @@ func setupSessions() error {
 			HttpOnly: true,
 			SameSite: http.SameSiteStrictMode,
 		},
-		[]byte(config.Sessions.AuthenticationKey),
-		[]byte(config.Sessions.EncryptionKey),
+		[]byte(AUTHENTICATION_KEY),
+		[]byte(ENCRYPTION_KEY),
 	)
 	if err != nil {
-		return fmt.Errorf("Can't create a MongoDB session store: " + err.Error())
+		return fmt.Errorf("Can't create a MongoDB session store: %s", err.Error())
 	}
 
 	sessions = &Sessions{store}
@@ -109,12 +109,12 @@ func (s *Sessions) exists(w http.ResponseWriter, r *http.Request) (string, error
 	// Get client's IP
 	ip, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		return "", fmt.Errorf("Can't get IP to check existing session: " + err.Error())
+		return "", fmt.Errorf("Can't get IP to check existing session: %s", err.Error())
 	}
 
 	session, err := s.Get(r, config.Sessions.CookieName)
 	if err != nil {
-		return "", fmt.Errorf("Can't check existing session: " + err.Error())
+		return "", fmt.Errorf("Can't check existing session: %s", err.Error())
 	}
 
 	//fmt.Printf("session: %#v\n", session)
@@ -127,7 +127,7 @@ func (s *Sessions) exists(w http.ResponseWriter, r *http.Request) (string, error
 
 		err = s.Collection.Database().Client().Ping(ctx, nil)
 		if err != nil {
-			return "", fmt.Errorf("Can't ping a database: " + err.Error())
+			return "", fmt.Errorf("Can't ping a database: %s", err.Error())
 		}
 	}
 
@@ -135,7 +135,7 @@ func (s *Sessions) exists(w http.ResponseWriter, r *http.Request) (string, error
 		// Update session
 		err = session.Save(r, w)
 		if err != nil {
-			return "", fmt.Errorf("Can't update session " + err.Error())
+			return "", fmt.Errorf("Can't update session %s", err.Error())
 		}
 
 		log.Debug().
@@ -146,7 +146,7 @@ func (s *Sessions) exists(w http.ResponseWriter, r *http.Request) (string, error
 		return username, nil
 	}
 
-	return "", fmt.Errorf("Requested by unsigned user: " + r.Host + r.URL.RequestURI())
+	return "", fmt.Errorf("Requested by unsigned user: %s%s", r.Host, r.URL.RequestURI())
 }
 
 /*

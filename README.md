@@ -200,7 +200,6 @@ like **ip**, **domain**, **datetime**, etc. Other fields come from a related dat
 
 ## TODO & ideas
 
-- [ ] Generate DEB and RPM packages
 - [ ] In `graph.js` remove custom zoom limiting
       when https://github.com/visjs/vis-network/pull/629 or similar is merged & new version released
 - [ ] Edges groups styling. **TODO** from `search.js`. Implement https://github.com/visjs/vis-network/issues/1229
@@ -210,9 +209,6 @@ like **ip**, **domain**, **datetime**, etc. Other fields come from a related dat
   - [ ] RTIR
   - [ ] MS SQL
   - [ ] Oracle SQL
-  - [ ] Apache Cassandra
-  - [ ] Genji
-  - [ ] Presto
   - [ ] VirusTotal
   - [ ] General TCP
 - [ ] Processor plugins:

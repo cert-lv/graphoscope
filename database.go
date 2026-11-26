@@ -9,9 +9,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"golang.org/x/crypto/bcrypt"
 )
 
 var (
@@ -72,16 +74,16 @@ type Cache struct {
 func setupDatabase() error {
 	// Database log in credentials
 	credential := options.Credential{
-		AuthSource: config.Database.Name,
-		Username:   config.Database.User,
-		Password:   config.Database.Password,
+		AuthSource: MONGO_DB_NAME,
+		Username:   MONGO_USER,
+		Password:   MONGO_PASSWORD,
 	}
 
 	client, err := mongo.Connect(options.Client().
 		SetAuth(credential).
-		ApplyURI(config.Database.URL))
+		SetHosts([]string{MONGO_HOST}))
 	if err != nil {
-		return fmt.Errorf("Can't create a MongoDB client: " + err.Error())
+		return fmt.Errorf("Can't create a MongoDB client: %s", err.Error())
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(config.Database.Timeout)*time.Second)
@@ -90,18 +92,18 @@ func setupDatabase() error {
 	// Check the connection
 	err = client.Ping(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("Can't ping the database: " + err.Error())
+		return fmt.Errorf("Can't ping the database: %s", err.Error())
 	}
 
 	// Set global variable
 	db = &Database{
-		Sessions:    client.Database(config.Database.Name).Collection(config.Database.Sessions),
-		Definitions: client.Database(config.Database.Name).Collection(config.Database.Definitions),
-		Users:       client.Database(config.Database.Name).Collection(config.Database.Users),
-		Dashboards:  client.Database(config.Database.Name).Collection(config.Database.Dashboards),
-		Notes:       client.Database(config.Database.Name).Collection(config.Database.Notes),
-		Cache:       client.Database(config.Database.Name).Collection(config.Database.Cache),
-		Settings:    client.Database(config.Database.Name).Collection(config.Database.Settings),
+		Sessions:    client.Database(MONGO_DB_NAME).Collection(config.Database.Sessions),
+		Definitions: client.Database(MONGO_DB_NAME).Collection(config.Database.Definitions),
+		Users:       client.Database(MONGO_DB_NAME).Collection(config.Database.Users),
+		Dashboards:  client.Database(MONGO_DB_NAME).Collection(config.Database.Dashboards),
+		Notes:       client.Database(MONGO_DB_NAME).Collection(config.Database.Notes),
+		Cache:       client.Database(MONGO_DB_NAME).Collection(config.Database.Cache),
+		Settings:    client.Database(MONGO_DB_NAME).Collection(config.Database.Settings),
 	}
 
 	db.prepare()
@@ -124,6 +126,7 @@ func (d *Database) prepare() {
 	ctx, cancel := d.newContext()
 	defer cancel()
 
+	// Create initial settings
 	err := d.Settings.FindOne(ctx, filter).Decode(settings)
 	if err == mongo.ErrNoDocuments {
 		settings = &GraphSettings{
@@ -155,6 +158,7 @@ func (d *Database) prepare() {
 		log.Info().Msg("Graph UI settings prepared")
 	}
 
+	// Create demo data source definition
 	definition := &Definition{}
 
 	err = d.Definitions.FindOne(ctx, bson.M{}).Decode(definition)
@@ -199,6 +203,46 @@ func (d *Database) prepare() {
 
 		log.Info().Msg("Demo definitions prepared")
 	}
+
+	// Create admin user
+	account := &Account{}
+
+	err = d.Users.FindOne(ctx, bson.M{}).Decode(account)
+	if err == mongo.ErrNoDocuments {
+
+		hash, err := bcrypt.GenerateFromPassword([]byte(GRAPHOSCOPE_ROOT_PASSWORD), 5)
+		if err != nil {
+			log.Error().Msg("Error while hashing admin password: " + err.Error())
+			return
+		}
+
+		account = &Account{
+			Username:   GRAPHOSCOPE_ROOT_USER,
+			Password:   string(hash),
+			UUID:       uuid.NewString(),
+			Filters:    []map[string]*Filter{make(map[string]*Filter), make(map[string]*Filter)},
+			Dashboards: make(map[string]*Dashboard),
+			Options: &Options{
+				StabilizationTime: config.StabilizationTime,
+				Limit:             0,
+			},
+			Uploads: &Uploads{
+				In:  make(map[string]*Upload),
+				Out: []string{},
+			},
+			Admin:         true,
+			Notifications: []*Notification{},
+			LastActive:    time.Now(),
+		}
+
+		_, err = db.Users.InsertOne(ctx, account)
+		if err != nil {
+			log.Error().Msg("Can't insert admin user: " + err.Error())
+			return
+		}
+
+		log.Info().Msg("Admin user prepared")
+	}
 }
 
 /*
@@ -229,7 +273,7 @@ func (d *Database) getAccount(name string) (*Account, error) {
 	// Update user's last active time
 	err = account.update("lastActive", time.Now())
 	if err != nil {
-		return nil, fmt.Errorf("Can't update account to set 'lastActive' time: " + err.Error())
+		return nil, fmt.Errorf("Can't update account to set 'lastActive' time: %s", err.Error())
 	}
 
 	return account, nil
@@ -259,7 +303,7 @@ func (d *Database) getAccountByUUID(uuid string) (*Account, error) {
 	// Update user's last active time
 	err = account.update("lastActive", time.Now())
 	if err != nil {
-		return nil, fmt.Errorf("Can't update account to set 'lastActive' time: " + err.Error())
+		return nil, fmt.Errorf("Can't update account to set 'lastActive' time: %s", err.Error())
 	}
 
 	return account, nil
@@ -355,14 +399,14 @@ func (d *Database) deleteSession(username string, w http.ResponseWriter, r *http
 		return errSessionNotExists
 	}
 	if err != nil {
-		return fmt.Errorf("Can't delete session: " + err.Error())
+		return fmt.Errorf("Can't delete session: %s", err.Error())
 	}
 
 	// Delete Web session if exists
 	if r != nil {
 		session, err := sessions.Get(r, config.Sessions.CookieName)
 		if err != nil {
-			return fmt.Errorf("Can't get session to delete: " + err.Error())
+			return fmt.Errorf("Can't get session to delete: %s", err.Error())
 		}
 
 		session.Options.MaxAge = -1

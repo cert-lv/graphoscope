@@ -361,21 +361,18 @@ go build -buildmode=plugin -ldflags="-w" -o plugins/processors/<plugin-name>.so 
 
 For a prod. environment make sure `Makefile` is edited according to your needs (`REMOTE` variable) and append to the `Dockerfile`'s section `STEP 1`:
 ```sh
-RUN go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/<plugin-name>.so plugins/src/<plugin-name>/*.go
+RUN go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/<plugin-name>.so ./plugins/src/<plugin-name> & \
 ```
 or for processor plugin:
 ```sh
-RUN go build -buildmode=plugin -ldflags="-w" -o /go/plugins/processors/<plugin-name>.so plugins/src/<plugin-name>/*.go
+RUN go build -buildmode=plugin -ldflags="-w" -o /go/plugins/processors/<plugin-name>.so ./plugins/src/<plugin-name> & \
 ```
 ... real plugin name should be instead of `<plugin-name>`, and run:
 ```sh
-make compile
+make build
 make update
 ```
 
-Docker images will be created to compile plugins and the main service, after `update` remote files will be updated.
-
-
 To make Golang plugins work and be compatible - all components must be compiled in the identical environments. So a specific Golang docker image is used. The same thing with `GOROOT`/`GOPATH` variables. `CGO_ENABLED=1` env. variable also is required.
 
-When YAML description file is prepared, it is enough to restart the service.
+When YAML definition is prepared, it is enough to reload connectors.

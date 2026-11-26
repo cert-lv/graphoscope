@@ -5,54 +5,6 @@ there is no need for a large disk space.
 An average server with `4GB RAM` and `50GB HDD` will be good enough to start.
 
 
-## Database
-
-Continue as **root**. `MongoDB` is being used as a local database.
-Install the latest version according to the official tutorial:
-https://docs.mongodb.com/manual/administration/install-on-linux/.
-
-Start and enable a database service:
-```sh
-systemctl start mongod
-systemctl enable mongod
-```
-
-MongoDB setup:
-
-1. Run a database shell:
-```sh
-mongosh
-```
-
-2. Create a new database:
-```
-use graphoscope
-```
-3. Add a user with minimal needed permissions:
-```sh
-db.createUser(
-  {
-    user: "graphoscope",
-    pwd: passwordPrompt(),
-    roles: [
-       { role: "readWrite", db: "graphoscope" }
-    ]
-  }
-)
-```
-... enter a password when asked and exit the MongoDB shell.
-
-4. Edit `/etc/mongod.conf` to enable authorization:
-```yaml
-security:
-  authorization: enabled
-```
-5. Restart the service to apply changes:
-```sh
-systemctl restart mongod
-```
-
-
 ## Get the source code for the dev. environment
 
 Create directories and copy the source in there:
@@ -60,10 +12,9 @@ Create directories and copy the source in there:
 mkdir -p /opt/go/src/github.com/cert-lv
 cd /opt/go/src/github.com/cert-lv
 git clone https://github.com/cert-lv/graphoscope
-mkdir -p graphoscope/build/plugins
 ```
 
-`Makefile` and `Docker` are used to test, build and deploy Graphoscope on a remote server.
+`Makefile` and `Docker` are used to test, build and deploy Graphoscope.
 
 ```sh
 cd /opt/go/src/github.com/cert-lv/graphoscope/
@@ -76,84 +27,56 @@ replace `docker` command with `podman` in case it's being used in your system.
 
 ## Development host setup
 
-> :warning: To simplify things here we use the same database for everything.
-
 Configure a Graphoscope service:
 ```sh
 cd /opt/go/src/github.com/cert-lv/graphoscope/
-cp files/groups.json.example files/groups.json
-cp files/formats.yaml.example files/formats.yaml
-cp graphoscope.yaml.example graphoscope.yaml
-cp Dockerfile.example Dockerfile
+mkdir ideas
+cp graphoscope.yaml ideas/graphoscope-local.yaml
+cp .env.example .env
+chmod 600 .env
 ```
-Edit `graphoscope.yaml`:
+Edit `.env` and set unique credentials and keys for your dev. server.
+Edit `graphoscope.yaml` according to your needs.
+Most probably you want to edit host and files paths.
 
-- Set database's `user/password` from the previous setup
-- Enter a unique `authenticationKey`, `encryptionKey ` in a `sessions` section
-- Set `certFile` and `keyFile` to `certs/graphoscope.crt` and `certs/graphoscope.key`
-
-Install the latest official version of `Golang` and run:
+Run:
 ```sh
-export GOPATH=/opt/go
-apt install gcc make
-go get
-make plugins-local
-go run *.go
+docker compose up -d mongodb
+make run-go
 ```
+Open in a browser: `https://server:8000`, where **server** is your host IP.
 
-Open in a browser: `https://server:443`, where **server** is your host IP.
 
+## Production server setup locally
 
-## Production server setup
-
-Dev. host can be used to deploy the necessary files on a prod. server,
-local installation from a release archive also is possible.
-On the prod. server install a **musl**, C standard library.
-
-On DEB based systems:
+Download the latest release from https://github.com/cert-lv/graphoscope/releases
+and run with correct paths:
 ```sh
-apt install musl-dev make
-ln -s /usr/lib/x86_64-linux-musl/libc.so /lib/libc.musl-x86_64.so.1
+mkdir /opt/graphoscope && cd /opt/graphoscope
+gunzip -c /path/graphoscope-linux-amd64-*.tar.gz | docker load
 ```
-<!-- On RPM based systems:
-```sh
-dnf install musl-devel
-ln -s /lib/ld-musl-x86_64.so.1 /lib/libc.musl-x86_64.so.1
-``` -->
+Create required files in `/opt/graphoscope/`:
 
-To deploy from a dev. host:
-```sh
-cd $GOPATH/src/github.com/cert-lv/graphoscope
-make compile
-make install-remote
-```
-With a local installation download the latest release
-from https://github.com/cert-lv/graphoscope/releases to the remote host and run:
-```sh
-mkdir graphoscope
-tar xf graphoscope-linux-amd64-*.tar.gz -C graphoscope
-cd graphoscope
-cp Makefile.example Makefile
-make install
-```
-Edit `/etc/graphoscope/graphoscope.yaml` according to your needs and paths:
+- copy `.env.example` as `.env`
+- copy `graphoscope.yaml.example` as `graphoscope.yaml`
+- copy `docker-compose.yaml`
+- copy `docker-init-mongo.js`
+- make directory `certs` and put repo's SSL/TLS cert/key in there
 
-- database's `url: mongodb://localhost:27017`, `user/password` from the previous steps
-- unique `authenticationKey`, `encryptionKey ` in a `sessions` section. The last one must be exactly **18** characters long
-- leave `environment: dev` at the moment
+Edit `graphoscope.yaml` according to your needs and paths, define SSL/TLS cert
+to enable HTTPS, set `environment: prod`.
 
+Edit `.env` and set unique credentials and keys for your server.
 
 Start the service:
 ```sh
-systemctl start graphoscope
-systemctl enable graphoscope
+docker compose up -d
 ```
-
-Now there is an HTTPS service running on port `TCP 443`.
+Now there is an HTTPS service running on port `TCP 4501` by default.
 If there are no errors - replace default `graphoscope.crt` and `graphoscope.key`
 with your own HTTPS cert & key and restart a Graphoscope service:
 ```sh
-systemctl restart graphoscope
+docker compose restart
 ```
 
 It is useful from time to time to remove all dangling docker images to free disk space:
@@ -162,28 +85,39 @@ docker image prune
 docker volume prune
 ```
 
+## Production server setup remotely
+
+Edit `REMOTE` and `REMOTE_PATH` in `Makefile` and run:
+```sh
+make save
+make install-remote
+```
+Copy valid SSL/TLS cert/key to the remote `REMOTE_PATH`.
+Edit remote `graphoscope.yaml` according to your needs and paths,
+define SSL/TLS cert to enable HTTPS, set `environment: prod`.
+
+Edit `.env` and set unique credentials and keys for your server.
+
+```sh
+make update-remote
+```
 
 ## Updating
 
-Download the latest release from https://github.com/cert-lv/graphoscope/releases
-to update a local installation and run:
+To update a local installation download the latest release from
+https://github.com/cert-lv/graphoscope/releases, update `graphoscope.yaml`
+if its structure was changed and run with correct paths:
 ```sh
-mkdir graphoscope
-tar xf graphoscope-linux-amd64-*.tar.gz -C graphoscope
-cd graphoscope
-cp Makefile.example Makefile
+gunzip -c /path/graphoscope-linux-amd64-*.tar.gz | docker load
+
+cd /opt/graphoscope
 make update
-systemctl start graphoscope
 ```
 or update a remote server from a dev. environment:
 ```sh
-make compile
+make save
 make update-remote
-ssh root@<server-ip> systemctl start graphoscope
 ```
-... where `<server-ip>` is a remote host.
-Copy `graphoscope.yaml` if its structure was changed.
-
 
 ## Postinstallation setup
 

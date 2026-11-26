@@ -1,0 +1,21 @@
+version: "2"
+linters:
+  enable:
+    - gosec
+    - prealloc
+    - revive
+    - govet
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    paths:
+      - ^ideas$
+formatters:
+  exclusions:
+    generated: lax
+    paths:
+      - ^ideas$

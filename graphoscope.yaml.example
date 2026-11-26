@@ -5,11 +5,11 @@
 server:
     # IP address and port to listen to
     host: 0.0.0.0
-    port: 443
+    port: 8000
 
-    # HTTPS files
-    certFile: /etc/graphoscope/certs/graphoscope.crt
-    keyFile:  /etc/graphoscope/certs/graphoscope.key
+    # SSL/TLS certificate
+    certFile:
+    keyFile:
 
     # Maximum duration for reading the entire request, including the body.
     # A zero or negative value means there will be no timeout.
@@ -28,11 +28,11 @@ server:
 
 
 # Environment.
-# If development - all users have admin rights, useful during the initial setup.
+# If development - all users have admin rights.
 #
 # Possible values:
-#   dev  -> log events to the stdout only
-#   prod -> log events to the file only
+#   - dev
+#   - prod
 environment: dev
 
 # Plugins directory
@@ -58,7 +58,7 @@ stabilizationTime: 0
 
 log:
     # File output in a "prod" environment
-    file: /var/log/graphoscope/graphoscope.log
+    file: logs/graphoscope.log
     # Size in MB before file gets rotated
     maxSize: 100
     # Max number of files kept before being overwritten
@@ -95,7 +95,7 @@ upload:
 
 
 #
-# Web GUI related settings.
+# Web GUI related settings
 #
 
 # Graph styling groups definition
@@ -116,26 +116,21 @@ docs: docs
 #
 
 database:
-    url:  mongodb://localhost:27017
-    name: graphoscope
-
-    user:     graphoscope
-    password: password
-
     # Collections names.
     # Not hardcoded to be able to test something like with a fresh installation
-    users:      users
+    users: users
     dashboards: dashboards
-    notes:      notes
-    sessions:   sessions
-    cache:      cache
-    settings:   settings
+    notes: notes
+    sessions: sessions
+    cache: cache
+    settings: settings
+    definitions: definitions
 
     # Requests expiration time in seconds
     timeout: 10
     # Cache TTL in seconds, can't be less than 60. Set to 0 to disable.
     # MongoDB background task that removes expired documents runs every 60 seconds
-    cacheTTL: 600
+    cacheTTL: 60
 
 
 #
@@ -144,14 +139,6 @@ database:
 
 sessions:
     # TTL in seconds
-    ttl:               3600  # 1 hour
+    ttl: 3600  # 1 hour
     # Name of browser's cookie to set
-    cookieName:        sessionID
-    # Authentication key for the secure cookies.
-    # It is recommended to use a key with 32 or 64 bytes.
-    # If changed - browser's cookies must be deleted to access the service again
-    authenticationKey: authentication-key
-    # Encryption key for the secure cookies.
-    # Valid lengths are 16, 24, or 32 bytes to select AES-128, AES-192, or AES-256.
-    # If changed - browser's cookies must be deleted to access the service again
-    encryptionKey:     16-chars-enc-key
+    cookieName: sessionID

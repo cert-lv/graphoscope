@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -340,7 +341,7 @@ func (a *Account) processUploads(filename string, upload *Upload) error {
 	// Start processing
 	file, err := os.Open(config.Upload.Path + "/queue/" + filename)
 	if err != nil {
-		return fmt.Errorf("Can't open the uploaded file: " + err.Error())
+		return fmt.Errorf("Can't open the uploaded file: %s", err.Error())
 	}
 
 	field := strings.TrimSpace(upload.Field)
@@ -420,7 +421,7 @@ func (a *Account) processUploads(filename string, upload *Upload) error {
 
 	err = scanner.Err()
 	if err != nil {
-		return fmt.Errorf("Can't scan the uploaded file: " + err.Error())
+		return fmt.Errorf("Can't scan the uploaded file: %s", err.Error())
 	}
 
 	file.Close()
@@ -447,7 +448,7 @@ func (a *Account) processUploads(filename string, upload *Upload) error {
 	// Write results to the file
 	err = os.WriteFile(config.Upload.Path+"/processed/"+filename, []byte(report), 0600)
 	if err != nil {
-		return fmt.Errorf("Can't save processed upload results: " + err.Error())
+		return fmt.Errorf("Can't save processed upload results: %s", err.Error())
 	}
 
 	// Notify user that processing is completed
@@ -628,13 +629,7 @@ func downloadHandler(w http.ResponseWriter, r *http.Request) {
 			Msg("Can't get account to authorize download: " + err.Error())
 		return
 	}
-	owns := false
-	for _, f := range account.Uploads.Out {
-		if f == file {
-			owns = true
-			break
-		}
-	}
+	owns := slices.Contains(account.Uploads.Out, file)
 	if !owns {
 		http.NotFound(w, r)
 		log.Error().

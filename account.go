@@ -105,7 +105,7 @@ type Options struct {
 func newAccount(w http.ResponseWriter, r *http.Request) error {
 	hash, err := bcrypt.GenerateFromPassword([]byte(r.FormValue("password")), 5)
 	if err != nil {
-		return fmt.Errorf("Error while hashing password: " + err.Error())
+		return fmt.Errorf("Error while hashing password: %s", err.Error())
 	}
 
 	account := &Account{
@@ -132,12 +132,12 @@ func newAccount(w http.ResponseWriter, r *http.Request) error {
 
 	_, err = db.Users.InsertOne(ctx, account)
 	if err != nil {
-		return fmt.Errorf("Error while inserting user: " + err.Error())
+		return fmt.Errorf("Error while inserting user: %s", err.Error())
 	}
 
 	session, err := sessions.Get(r, config.Sessions.CookieName)
 	if err != nil {
-		return fmt.Errorf("Can't get session: " + err.Error())
+		return fmt.Errorf("Can't get session: %s", err.Error())
 	}
 
 	// Add username to the session
@@ -146,7 +146,7 @@ func newAccount(w http.ResponseWriter, r *http.Request) error {
 	// Save session
 	err = session.Save(r, w)
 	if err != nil {
-		return fmt.Errorf("Can't save session: " + err.Error())
+		return fmt.Errorf("Can't save session: %s", err.Error())
 	}
 
 	return nil
@@ -159,18 +159,18 @@ func (a *Account) setPassword(password string) error {
 	// Validate user input
 	err := credentialsAreValid(a.Username, password)
 	if err != nil {
-		return fmt.Errorf(err.Error())
+		return err
 	}
 
 	// Get hash from the password
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), 5)
 	if err != nil {
-		return fmt.Errorf("Error while hashing new password: " + err.Error())
+		return fmt.Errorf("Error while hashing new password: %s", err.Error())
 	}
 
 	err = a.update("password", string(hash))
 	if err != nil {
-		return fmt.Errorf("Can't update account to set new password: " + err.Error())
+		return fmt.Errorf("Can't update account to set new password: %s", err.Error())
 	}
 
 	log.Info().
@@ -209,7 +209,7 @@ func (a *Account) adoptFields() error {
 
 		err := a.update("options", a.Options)
 		if err != nil {
-			return fmt.Errorf("Can't update account to set 'a.Options': " + err.Error())
+			return fmt.Errorf("Can't update account to set 'a.Options': %s", err.Error())
 		}
 	}
 
@@ -221,7 +221,7 @@ func (a *Account) adoptFields() error {
 
 		err := a.update("uploads", a.Uploads)
 		if err != nil {
-			return fmt.Errorf("Can't update account to set 'a.Uploads': " + err.Error())
+			return fmt.Errorf("Can't update account to set 'a.Uploads': %s", err.Error())
 		}
 	}
 
@@ -230,7 +230,7 @@ func (a *Account) adoptFields() error {
 
 		err := a.update("notifications", a.Notifications)
 		if err != nil {
-			return fmt.Errorf("Can't update account to set 'a.Notifications': " + err.Error())
+			return fmt.Errorf("Can't update account to set 'a.Notifications': %s", err.Error())
 		}
 	}
 

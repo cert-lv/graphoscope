@@ -24,9 +24,9 @@ var (
 )
 
 /*
- * Use recommended TLS settings
+ * Create an HTTP server with safer default configuration
  */
-func setupTLSserver() *http.Server {
+func setupHTTPserver() *http.Server {
 	cfg := &tls.Config{
 		MinVersion: tls.VersionTLS12, // At least TLS v1.2 is recommended
 	}
@@ -129,15 +129,27 @@ func main() {
 	}
 
 	/*
-	 * Start an HTTPS server
+	 * Start a web server
 	 */
 	http.HandleFunc("/api", apiHandler)
+	server := setupHTTPserver()
 
-	log.Info().Msgf("Graphoscope v%s. Starting the service listening on %s:%s", version, config.Server.Host, config.Server.Port)
-	server := setupTLSserver()
+	switch {
+	case config.Server.CertFile == "" && config.Server.KeyFile == "":
+		log.Info().Msgf("Graphoscope v%s. Starting listening on http://%s:%s",
+			version, config.Server.Host, config.Server.Port)
+		err = server.ListenAndServe()
 
-	err = server.ListenAndServeTLS(config.Server.CertFile, config.Server.KeyFile)
+	case config.Server.CertFile != "" && config.Server.KeyFile != "":
+		log.Info().Msgf("Graphoscope v%s. Starting listening on https://%s:%s",
+			version, config.Server.Host, config.Server.Port)
+		err = server.ListenAndServeTLS(config.Server.CertFile, config.Server.KeyFile)
+
+	default:
+		log.Fatal().Msg("Both TLS certificate and key must be set")
+	}
+
 	if err != nil {
-		log.Fatal().Msg("Can't ListenAndServeTLS: " + err.Error())
+		log.Fatal().Msg("Can't ListenAndServe: " + err.Error())
 	}
 }

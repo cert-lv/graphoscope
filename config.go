@@ -64,8 +64,6 @@ type Config struct {
 		Notes       string `yaml:"notes"`
 		Sessions    string `yaml:"sessions"`
 		Definitions string `yaml:"definitions"`
-		Formats     string `yaml:"formats"`
-		Groups      string `yaml:"groups"`
 		Cache       string `yaml:"cache"`
 		Settings    string `yaml:"settings"`
 		Timeout     int    `yaml:"timeout"`

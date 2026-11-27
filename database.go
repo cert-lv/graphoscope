@@ -39,12 +39,6 @@ type Database struct {
 	// Definitions of connections and processors
 	Definitions *mongo.Collection
 
-	// Query formats
-	Formats *mongo.Collection
-
-	// Graph nodes styles
-	Groups *mongo.Collection
-
 	// Registered users
 	Users *mongo.Collection
 
@@ -107,8 +101,6 @@ func setupDatabase() error {
 	db = &Database{
 		Sessions:    client.Database(MONGO_DB_NAME).Collection(config.Database.Sessions),
 		Definitions: client.Database(MONGO_DB_NAME).Collection(config.Database.Definitions),
-		Formats:     client.Database(MONGO_DB_NAME).Collection(config.Database.Formats),
-		Groups:      client.Database(MONGO_DB_NAME).Collection(config.Database.Groups),
 		Users:       client.Database(MONGO_DB_NAME).Collection(config.Database.Users),
 		Dashboards:  client.Database(MONGO_DB_NAME).Collection(config.Database.Dashboards),
 		Notes:       client.Database(MONGO_DB_NAME).Collection(config.Database.Notes),
@@ -222,9 +214,9 @@ func (d *Database) prepare() {
 
 	// Create demo query formatting rules
 	formats := &Formats{}
-	filter = bson.M{"_id": "rules"}
+	filter = bson.M{"_id": "formats"}
 
-	err = d.Formats.FindOne(ctx, filter).Decode(formats)
+	err = d.Settings.FindOne(ctx, filter).Decode(formats)
 	if err == mongo.ErrNoDocuments {
 		formatsDemo, err := loadFileIntoString("files/formats.yaml.example")
 		if err != nil {
@@ -233,11 +225,11 @@ func (d *Database) prepare() {
 		}
 
 		formats = &Formats{
-			ID:      "rules",
+			ID:      "formats",
 			Content: formatsDemo,
 		}
 
-		_, err = d.Formats.InsertOne(ctx, formats)
+		_, err = d.Settings.InsertOne(ctx, formats)
 		if err != nil {
 			log.Error().Msg("Can't insert demo formats: " + err.Error())
 			return
@@ -251,9 +243,9 @@ func (d *Database) prepare() {
 
 	// Create demo graph nodes styling groups
 	groups := &Groups{}
-	filter = bson.M{"_id": "list"}
+	filter = bson.M{"_id": "groups"}
 
-	err = d.Groups.FindOne(ctx, filter).Decode(groups)
+	err = d.Settings.FindOne(ctx, filter).Decode(groups)
 	if err == mongo.ErrNoDocuments {
 		groupsDemo, err := loadFileIntoString("files/groups.json.example")
 		if err != nil {
@@ -262,11 +254,11 @@ func (d *Database) prepare() {
 		}
 
 		groups = &Groups{
-			ID:      "list",
+			ID:      "groups",
 			Content: groupsDemo,
 		}
 
-		_, err = d.Groups.InsertOne(ctx, groups)
+		_, err = d.Settings.InsertOne(ctx, groups)
 		if err != nil {
 			log.Error().Msg("Can't insert demo groups: " + err.Error())
 			return
@@ -898,12 +890,12 @@ func (d *Database) deleteDefinition(label string) error {
  */
 func (d *Database) getFormats() (*Formats, error) {
 	formats := &Formats{}
-	filter := bson.M{"_id": "rules"}
+	filter := bson.M{"_id": "formats"}
 
 	ctx, cancel := d.newContext()
 	defer cancel()
 
-	err := d.Formats.FindOne(ctx, filter).Decode(&formats)
+	err := d.Settings.FindOne(ctx, filter).Decode(&formats)
 	if err != nil {
 		return formats, err
 	}
@@ -937,7 +929,7 @@ func (d *Database) getFormatsJSON() (string, error) {
  */
 func (d *Database) setFormats(content string) error {
 	obj := &Formats{
-		ID:      "rules",
+		ID:      "formats",
 		Content: content,
 	}
 
@@ -949,7 +941,7 @@ func (d *Database) setFormats(content string) error {
 	ctx, cancel := d.newContext()
 	defer cancel()
 
-	_, err := d.Formats.UpdateOne(ctx, filter, update, opts)
+	_, err := d.Settings.UpdateOne(ctx, filter, update, opts)
 	if err != nil {
 		log.Error().Msg("Can't update formats: " + err.Error())
 		return err
@@ -963,12 +955,12 @@ func (d *Database) setFormats(content string) error {
  */
 func (d *Database) getGroups() (string, error) {
 	groups := &Groups{}
-	filter := bson.M{"_id": "list"}
+	filter := bson.M{"_id": "groups"}
 
 	ctx, cancel := d.newContext()
 	defer cancel()
 
-	err := d.Groups.FindOne(ctx, filter).Decode(&groups)
+	err := d.Settings.FindOne(ctx, filter).Decode(&groups)
 	if err != nil {
 		return "", err
 	}
@@ -981,7 +973,7 @@ func (d *Database) getGroups() (string, error) {
  */
 func (d *Database) setGroups(content string) error {
 	obj := &Groups{
-		ID:      "list",
+		ID:      "groups",
 		Content: content,
 	}
 
@@ -993,7 +985,7 @@ func (d *Database) setGroups(content string) error {
 	ctx, cancel := d.newContext()
 	defer cancel()
 
-	_, err := d.Groups.UpdateOne(ctx, filter, update, opts)
+	_, err := d.Settings.UpdateOne(ctx, filter, update, opts)
 	if err != nil {
 		log.Error().Msg("Can't update groups: " + err.Error())
 		return err

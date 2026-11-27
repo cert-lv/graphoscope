@@ -122,8 +122,6 @@ database:
     cache: cache
     settings: settings
     definitions: definitions
-    formats: formats
-    groups: groups
 
     # Requests expiration time in seconds
     timeout: 10

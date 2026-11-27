@@ -26,6 +26,9 @@ window.addEventListener('DOMContentLoaded', function() {
             // Query formatting
             this.formats = new Formats(this);
 
+            // Graph nodes styling groups
+            this.groups = new Groups(this);
+
             // Registered users management
             this.users = new Users(this);
 

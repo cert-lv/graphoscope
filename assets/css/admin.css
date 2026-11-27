@@ -53,6 +53,10 @@
     width: 100%;
 }
 
+.row a {
+    color: #06d;
+}
+
 /*
  * Definitions
  */

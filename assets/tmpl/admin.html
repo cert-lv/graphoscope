@@ -17,6 +17,7 @@
 
         <script type="text/javascript" src="assets/js/codemirror/codemirror-5.65.21.min.js?v={{ .Version }}"></script>
         <script type="text/javascript" src="assets/js/codemirror/yaml-5.65.21.min.js?v={{ .Version }}"></script>
+        <script type="text/javascript" src="assets/js/codemirror/javascript-5.65.21.min.js?v={{ .Version }}"></script>
         <script type="text/javascript" src="assets/js/codemirror/autorefresh-5.65.21.min.js?v={{ .Version }}"></script>
 
         <script type="text/javascript" src="assets/js/websocket.js?v={{ .Version }}"></script>
@@ -24,6 +25,7 @@
         <script type="text/javascript" src="assets/js/settings.js?v={{ .Version }}"></script>
         <script type="text/javascript" src="assets/js/definitions.js?v={{ .Version }}"></script>
         <script type="text/javascript" src="assets/js/formats.js?v={{ .Version }}"></script>
+        <script type="text/javascript" src="assets/js/groups.js?v={{ .Version }}"></script>
         <script type="text/javascript" src="assets/js/admin-actions.js?v={{ .Version }}"></script>
         <script type="text/javascript" src="assets/js/users.js?v={{ .Version }}"></script>
         <script type="text/javascript" src="assets/js/notifications.js?v={{ .Version }}"></script>
@@ -35,6 +37,7 @@
             OPTIONS = {{ .Account.Options }};
             DEFINITIONS = {{ .Definitions }};
             FORMATS = {{ .Formats }};
+            GROUPS = {{ .Groups }};
         </script>
     </head>
 
@@ -54,6 +57,7 @@
             <a class="item active" data-tab="settings">Settings</a>
             <a class="item" data-tab="definitions">Definitions</a>
             <a class="item" data-tab="formats">Formats</a>
+            <a class="item" data-tab="groups">Groups</a>
             <a class="item" data-tab="actions">Actions</a>
             <a class="item" data-tab="users">Users</a>
         </div>
@@ -461,12 +465,10 @@
                     YAML syntax:</br>
 
                     <div class="ui message">
-                        <div class="content">
-                            indicator's group:</br>
-                            &nbsp;&nbsp;&nbsp;&nbsp;- regexp 1 to detect it</br>
-                            &nbsp;&nbsp;&nbsp;&nbsp;- regexp 2 to detect it</br>
-                            &nbsp;&nbsp;&nbsp;&nbsp;- ...
-                        </div>
+                        <pre>indicator's group:
+    - regexp 1 to detect it
+    - regexp 2 to detect it
+    - ...</pre>
                     </div>
                 </div>
 
@@ -478,6 +480,59 @@
 
                 <div class="row">
                     <div class="ui save formats orange button" title="Save formats">
+                        <i class="save icon"></i>
+                        Save
+                    </div>
+                </div>
+
+                <div class="row"></div>
+            </div>
+        </div>
+
+        <!--******************
+        *   Groups section   *
+        *******************-->
+        <div class="ui tab segment" data-tab="groups">
+            <div class="ui grid groups">
+                <div class="row">
+                    <div class="sixteen wide column">
+                        <h3 class="ui header">
+                            <i class="boxes icon"></i>
+                            <div class="content">Graph nodes styles</div>
+                        </h3>
+                    </div>
+                </div>
+
+                <div class="row short">
+                    <p>It's possible to customize the style of graph nodes.
+                       Possible shapes and styling options at:
+                       <a href="https://visjs.github.io/vis-network/docs/network/nodes.html" target="_blank">vis-network docs</a>.</p>
+                </div>
+
+                <div class="row short">
+                    JSON syntax:</br>
+
+                    <div class="ui message">
+                        <pre>{
+    "ip": {
+        "shape": "dot",
+        "color": {
+            "background": "#ccc",
+            "border": "#aaa"
+        }
+    }
+}</pre>
+                    </div>
+                </div>
+
+                <div class="row short">
+                    <div class="sixteen wide column">
+                        <textarea id="groups-editor"></textarea>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="ui save groups orange button" title="Save groups">
                         <i class="save icon"></i>
                         Save
                     </div>

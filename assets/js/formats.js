@@ -28,8 +28,8 @@ class Formats {
             autoRefresh: true,
             viewportMargin: Infinity
         });
-        this.editor.save();
         this.editor.setValue(FORMATS);
+        this.editor.save();
 
         // Automatically refresh CodeMirror whenever its container is resized.
         // Without this check not all YAML lines are displayed

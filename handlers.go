@@ -185,6 +185,14 @@ func indexHandler(w http.ResponseWriter, r *http.Request) {
 			Msg("Can't get query formatting rules in JSON: " + err.Error())
 	}
 
+	groups, err := db.getGroups()
+	if err != nil {
+		log.Error().
+			Str("ip", ip).
+			Str("username", username).
+			Msg("Can't get groups in index: " + err.Error())
+	}
+
 	// Collect dynamic data
 	templateData := &TemplateData{
 		Account:        account,

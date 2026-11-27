@@ -5,23 +5,11 @@ import (
 	"net/http"
 )
 
-var (
-	// Nodes styling definition.
-	// Will be applied to the JavaScript engine
-	groups string
-)
-
 /*
  * Setup Web GUI handlers
  */
 func setupGUI() error {
 	var err error
-
-	// Parse graph elements style groups definitions
-	groups, err = loadFileIntoString(config.Groups)
-	if err != nil {
-		return errors.New("Can't load groups file: " + err.Error())
-	}
 
 	// Create a sessions store
 	err = setupSessions()

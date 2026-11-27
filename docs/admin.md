@@ -185,18 +185,7 @@ During queries several things happen in a background like SQL to Elasticsearch J
 
 ## Custom graph elements style
 
-It's possible to customize the style of graph nodes. Previous data source definition contained `group: name` and `group: country` - two styling groups, similar to the CSS classnames. To set your own styles change directory to the service's location and create a new file based on the example:
-```sh
-cd /opt/graphoscope/
-ls files/groups.json
-```
-or in a dev. environment:
-```sh
-cd /opt/go/src/github.com/cert-lv/graphoscope
-cp files/groups.json.example files/groups.json
-```
-
-Open `groups.json` in a text editor and insert:
+It's possible to customize the style of graph nodes. Previous data source definition contained `group: name` and `group: country` - two styling groups, similar to the CSS classnames. To set your own styles - open menu `Administration` -> `Groups` and insert:
 ```json
 {
     "name": {
@@ -230,7 +219,7 @@ Open `groups.json` in a text editor and insert:
 }
 ```
 
-Here we describe both groups - shapes and all kinds of colors. `cluster` is a built-in group for the clusters - when you combine all the same type neighbors into a one cluster node, to make the picture cleaner. Restart the service, reload web page and see the difference:
+Here we describe both groups - shapes and all kinds of colors. `cluster` is a built-in group for the clusters - when you combine all the same type neighbors into a one cluster node, to make the picture cleaner. Reload web page and see the difference:
 
 ![results-styled](assets/img/results-styled.png)
 

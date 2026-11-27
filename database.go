@@ -42,6 +42,9 @@ type Database struct {
 	// Query formats
 	Formats *mongo.Collection
 
+	// Graph nodes styles
+	Groups *mongo.Collection
+
 	// Registered users
 	Users *mongo.Collection
 
@@ -105,6 +108,7 @@ func setupDatabase() error {
 		Sessions:    client.Database(MONGO_DB_NAME).Collection(config.Database.Sessions),
 		Definitions: client.Database(MONGO_DB_NAME).Collection(config.Database.Definitions),
 		Formats:     client.Database(MONGO_DB_NAME).Collection(config.Database.Formats),
+		Groups:      client.Database(MONGO_DB_NAME).Collection(config.Database.Groups),
 		Users:       client.Database(MONGO_DB_NAME).Collection(config.Database.Users),
 		Dashboards:  client.Database(MONGO_DB_NAME).Collection(config.Database.Dashboards),
 		Notes:       client.Database(MONGO_DB_NAME).Collection(config.Database.Notes),
@@ -162,6 +166,9 @@ func (d *Database) prepare() {
 		}
 
 		log.Info().Msg("Graph UI settings prepared")
+
+	} else if err != nil {
+		log.Error().Msg("Can't check graph UI settings: " + err.Error())
 	}
 
 	// Create demo data source definition
@@ -208,6 +215,9 @@ func (d *Database) prepare() {
 		}
 
 		log.Info().Msg("Demo definitions prepared")
+
+	} else if err != nil {
+		log.Error().Msg("Can't check demo definitions: " + err.Error())
 	}
 
 	// Create demo query formatting rules
@@ -234,6 +244,38 @@ func (d *Database) prepare() {
 		}
 
 		log.Info().Msg("Demo formats prepared")
+
+	} else if err != nil {
+		log.Error().Msg("Can't check demo formats: " + err.Error())
+	}
+
+	// Create demo graph nodes styling groups
+	groups := &Groups{}
+	filter = bson.M{"_id": "list"}
+
+	err = d.Groups.FindOne(ctx, filter).Decode(groups)
+	if err == mongo.ErrNoDocuments {
+		groupsDemo, err := loadFileIntoString("files/groups.json.example")
+		if err != nil {
+			log.Error().Msg("Can't prepare demo groups: " + err.Error())
+			return
+		}
+
+		groups = &Groups{
+			ID:      "list",
+			Content: groupsDemo,
+		}
+
+		_, err = d.Groups.InsertOne(ctx, groups)
+		if err != nil {
+			log.Error().Msg("Can't insert demo groups: " + err.Error())
+			return
+		}
+
+		log.Info().Msg("Demo groups prepared")
+
+	} else if err != nil {
+		log.Error().Msg("Can't check demo groups: " + err.Error())
 	}
 
 	// Create admin user
@@ -274,6 +316,9 @@ func (d *Database) prepare() {
 		}
 
 		log.Info().Msg("Admin user prepared")
+
+	} else if err != nil {
+		log.Error().Msg("Can't check admin user: " + err.Error())
 	}
 }
 
@@ -907,6 +952,50 @@ func (d *Database) setFormats(content string) error {
 	_, err := d.Formats.UpdateOne(ctx, filter, update, opts)
 	if err != nil {
 		log.Error().Msg("Can't update formats: " + err.Error())
+		return err
+	}
+
+	return nil
+}
+
+/*
+ * Get nodes styling groups
+ */
+func (d *Database) getGroups() (string, error) {
+	groups := &Groups{}
+	filter := bson.M{"_id": "list"}
+
+	ctx, cancel := d.newContext()
+	defer cancel()
+
+	err := d.Groups.FindOne(ctx, filter).Decode(&groups)
+	if err != nil {
+		return "", err
+	}
+
+	return groups.Content, nil
+}
+
+/*
+ * Update nodes styling groups
+ */
+func (d *Database) setGroups(content string) error {
+	obj := &Groups{
+		ID:      "list",
+		Content: content,
+	}
+
+	filter := bson.M{"_id": obj.ID}
+	update := bson.M{"$set": obj}
+
+	opts := options.UpdateOne().SetUpsert(true)
+
+	ctx, cancel := d.newContext()
+	defer cancel()
+
+	_, err := d.Groups.UpdateOne(ctx, filter, update, opts)
+	if err != nil {
+		log.Error().Msg("Can't update groups: " + err.Error())
 		return err
 	}
 

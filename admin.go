@@ -48,7 +48,7 @@ type GraphSettings struct {
 
 /*
  * Configurable YAML definition.
- * Accessible to admins only at Web GUI settings -> "Administration".
+ * Accessible to admins only at Web GUI settings -> "Administration" -> "Definitions"
  *
  * Possible Types:
  *   - source
@@ -65,9 +65,18 @@ type Definition struct {
 
 /*
  * Configurable YAML query formats.
- * Accessible to admins only at Web GUI settings -> "Administration"
+ * Accessible to admins only at Web GUI settings -> "Administration" -> "Formats"
  */
 type Formats struct {
+	ID      string `bson:"_id"     json:"_id"`
+	Content string `bson:"content" json:"content"`
+}
+
+/*
+ * Graph nodes styling groups.
+ * Accessible to admins only at Web GUI settings -> "Administration" -> "Groups"
+ */
+type Groups struct {
 	ID      string `bson:"_id"     json:"_id"`
 	Content string `bson:"content" json:"content"`
 }
@@ -155,6 +164,16 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 		msg = err.Error()
 	}
 
+	groups, err := db.getGroups()
+	if err != nil {
+		log.Error().
+			Str("ip", ip).
+			Str("username", username).
+			Msg("Can't get groups: " + err.Error())
+
+		msg = err.Error()
+	}
+
 	accounts, err := db.getAccounts()
 	if err != nil {
 		log.Error().
@@ -171,6 +190,7 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 		GraphSettings: settings,
 		Definitions:   definitions,
 		Formats:       formats.Content,
+		Groups:        groups,
 		Error:         msg,
 	}
 
@@ -643,6 +663,41 @@ func (a *Account) formatsSaveHandler(data string) {
 		Str("ip", a.Session.IP).
 		Str("username", a.Username).
 		Msg("Formats saved")
+}
+
+/*
+ * Handle 'groups-save' websocket command to save nodes styling groups
+ */
+func (a *Account) groupsSaveHandler(data string) {
+
+	// Drop non-admin user request
+	if !a.Admin && config.Environment == "prod" {
+		log.Error().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("No permissions to save groups")
+
+		a.send("error", "No permissions to save groups.", "Can't save!")
+		return
+	}
+
+	err := db.setGroups(data)
+	if err != nil {
+		log.Error().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("Can't save groups: " + err.Error())
+
+		a.send("error", "Can't save groups: "+err.Error(), "Can't save!")
+		return
+	}
+
+	a.send("ok", "", "")
+
+	log.Info().
+		Str("ip", a.Session.IP).
+		Str("username", a.Username).
+		Msg("Groups saved")
 }
 
 /*

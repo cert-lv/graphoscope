@@ -35,6 +35,7 @@ queryFields:
     - country
     - friend
     - language
+    - age
 
 # List of fields data source should return if not all are needed.
 # In some cases this allows to be more efficient. Not all plugins/data sources
@@ -45,6 +46,7 @@ includeFields:
     - country
     - friend
     - language
+    - age
 
 # List of fields used when generating statistics charts
 # when the amount of returned entries exceeds the limit.
@@ -128,11 +130,15 @@ relations:
         id: name
         group: name
         search: name
+        attributes: [ "age", "language" ]
 
     to:
         id: friend
         group: name
         search: name
+
+    edge:
+        label: friend
 
   -
     from:
@@ -144,3 +150,4 @@ relations:
         id: name
         group: name
         search: name
+        attributes: [ "age", "language" ]

@@ -2,11 +2,14 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
+
+	yaml "gopkg.in/yaml.v3"
 )
 
 var (
@@ -58,6 +61,15 @@ type Definition struct {
 	Type    string `bson:"type"    json:"type"`
 	Content string `bson:"content" json:"content"`
 	Enable  bool   `bson:"enable"  json:"enable"`
+}
+
+/*
+ * Configurable YAML query formats.
+ * Accessible to admins only at Web GUI settings -> "Administration"
+ */
+type Formats struct {
+	ID      string `bson:"_id"     json:"_id"`
+	Content string `bson:"content" json:"content"`
 }
 
 /*
@@ -133,6 +145,16 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 		msg = err.Error()
 	}
 
+	formats, err := db.getFormats()
+	if err != nil {
+		log.Error().
+			Str("ip", ip).
+			Str("username", username).
+			Msg("Can't get formats: " + err.Error())
+
+		msg = err.Error()
+	}
+
 	accounts, err := db.getAccounts()
 	if err != nil {
 		log.Error().
@@ -148,6 +170,7 @@ func adminHandler(w http.ResponseWriter, r *http.Request) {
 		Accounts:      accounts,
 		GraphSettings: settings,
 		Definitions:   definitions,
+		Formats:       formats.Content,
 		Error:         msg,
 	}
 
@@ -556,6 +579,70 @@ func (a *Account) definitionDeleteHandler(data string) {
 		Str("username", a.Username).
 		Str("definition", data).
 		Msg("Definition deleted")
+}
+
+/*
+ * Handle 'formats-save' websocket command to save query formats
+ */
+func (a *Account) formatsSaveHandler(data string) {
+
+	// Drop non-admin user request
+	if !a.Admin && config.Environment == "prod" {
+		log.Error().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("No permissions to save formats")
+
+		a.send("error", "No permissions to save formats.", "Can't save!")
+		return
+	}
+
+	var f map[string][]string
+
+	err := yaml.Unmarshal([]byte(data), &f)
+	if err != nil {
+		log.Error().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("Can't unmarshall formats YAML: " + err.Error())
+
+		a.send("error", "Can't unmarshall formats YAML: "+err.Error(), "Can't save!")
+		return
+	}
+
+	// Validate regexps
+	for group, res := range f {
+		for rei, re := range res {
+			_, err = regexp.Compile(re)
+			if err != nil {
+				log.Error().
+					Str("ip", a.Session.IP).
+					Str("username", a.Username).
+					Msgf("Invalid %s's regular expression Nr.%d : %s", group, rei, err.Error())
+
+				a.send("error", fmt.Sprintf("Invalid %s's regular expression Nr.%d.", group, rei), "Can't save!")
+				return
+			}
+		}
+	}
+
+	err = db.setFormats(data)
+	if err != nil {
+		log.Error().
+			Str("ip", a.Session.IP).
+			Str("username", a.Username).
+			Msg("Can't save formats: " + err.Error())
+
+		a.send("error", "Can't save formats: "+err.Error(), "Can't save!")
+		return
+	}
+
+	a.send("ok", "", "")
+
+	log.Info().
+		Str("ip", a.Session.IP).
+		Str("username", a.Username).
+		Msg("Formats saved")
 }
 
 /*

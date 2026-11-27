@@ -23,6 +23,9 @@ window.addEventListener('DOMContentLoaded', function() {
             // Data connections definitions
             this.definitions = new Definitions(this);
 
+            // Query formatting
+            this.formats = new Formats(this);
+
             // Registered users management
             this.users = new Users(this);
 

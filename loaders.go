@@ -1,18 +1,7 @@
 package main
 
 import (
-	"encoding/json"
-	"fmt"
 	"os"
-	"regexp"
-
-	yaml "gopkg.in/yaml.v3"
-)
-
-var (
-	// Query formatting rules,
-	// which help to format comma/space separated indicators to a valid SQL query
-	formats string
 )
 
 /*
@@ -25,41 +14,6 @@ func loadFileIntoString(path string) (string, error) {
 	}
 
 	return string(file), nil
-}
-
-/*
- * Load query formatting rules
- */
-func loadFormats() error {
-	buffer, err := loadFileIntoString(config.Formats)
-	if err != nil {
-		return fmt.Errorf("Failed to read rules file '%s': %s", config.Formats, err.Error())
-	}
-
-	var f map[string][]string
-
-	err = yaml.Unmarshal([]byte(buffer), &f)
-	if err != nil {
-		return fmt.Errorf("Failed unmarshalling rules yaml: %s", err.Error())
-	}
-
-	// Validate regexps
-	for group, res := range f {
-		for _, re := range res {
-			_, err = regexp.Compile(re)
-			if err != nil {
-				return fmt.Errorf("Invalid %s's regular expression '%s' : %s", group, re, err.Error())
-			}
-		}
-	}
-
-	b, err := json.Marshal(f)
-	if err != nil {
-		return fmt.Errorf("Failed to marshal rules struct: %s", err.Error())
-	}
-
-	formats = string(b)
-	return nil
 }
 
 /*

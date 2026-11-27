@@ -23,13 +23,6 @@ func setupGUI() error {
 		return errors.New("Can't load groups file: " + err.Error())
 	}
 
-	// Load query formatting rules,
-	// which help to format comma/space separated indicators to a valid SQL query
-	err = loadFormats()
-	if err != nil {
-		return errors.New("Can't load query formatting rules: " + err.Error())
-	}
-
 	// Create a sessions store
 	err = setupSessions()
 	if err != nil {

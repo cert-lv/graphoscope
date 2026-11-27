@@ -101,9 +101,6 @@ upload:
 # Graph styling groups definition
 groups: files/groups.json
 
-# Query formatting rules
-formats: files/formats.yaml
-
 # List of the latest service features
 features: files/features.yaml
 
@@ -125,6 +122,7 @@ database:
     cache: cache
     settings: settings
     definitions: definitions
+    formats: formats
 
     # Requests expiration time in seconds
     timeout: 10

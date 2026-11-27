@@ -188,6 +188,8 @@ func (a *Account) listen() {
 			a.definitionSaveHandler(message.Data)
 		case "definition-delete":
 			a.definitionDeleteHandler(message.Data)
+		case "formats-save":
+			a.formatsSaveHandler(message.Data)
 		case "users":
 			a.usersHandler(message.Data)
 		case "reload":

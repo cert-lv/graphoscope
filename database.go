@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -14,6 +15,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 	"golang.org/x/crypto/bcrypt"
+	yaml "gopkg.in/yaml.v3"
 )
 
 var (
@@ -36,6 +38,9 @@ type Database struct {
 
 	// Definitions of connections and processors
 	Definitions *mongo.Collection
+
+	// Query formats
+	Formats *mongo.Collection
 
 	// Registered users
 	Users *mongo.Collection
@@ -99,6 +104,7 @@ func setupDatabase() error {
 	db = &Database{
 		Sessions:    client.Database(MONGO_DB_NAME).Collection(config.Database.Sessions),
 		Definitions: client.Database(MONGO_DB_NAME).Collection(config.Database.Definitions),
+		Formats:     client.Database(MONGO_DB_NAME).Collection(config.Database.Formats),
 		Users:       client.Database(MONGO_DB_NAME).Collection(config.Database.Users),
 		Dashboards:  client.Database(MONGO_DB_NAME).Collection(config.Database.Dashboards),
 		Notes:       client.Database(MONGO_DB_NAME).Collection(config.Database.Notes),
@@ -202,6 +208,32 @@ func (d *Database) prepare() {
 		}
 
 		log.Info().Msg("Demo definitions prepared")
+	}
+
+	// Create demo query formatting rules
+	formats := &Formats{}
+	filter = bson.M{"_id": "rules"}
+
+	err = d.Formats.FindOne(ctx, filter).Decode(formats)
+	if err == mongo.ErrNoDocuments {
+		formatsDemo, err := loadFileIntoString("files/formats.yaml.example")
+		if err != nil {
+			log.Error().Msg("Can't prepare demo formats: " + err.Error())
+			return
+		}
+
+		formats = &Formats{
+			ID:      "rules",
+			Content: formatsDemo,
+		}
+
+		_, err = d.Formats.InsertOne(ctx, formats)
+		if err != nil {
+			log.Error().Msg("Can't insert demo formats: " + err.Error())
+			return
+		}
+
+		log.Info().Msg("Demo formats prepared")
 	}
 
 	// Create admin user
@@ -811,6 +843,71 @@ func (d *Database) deleteDefinition(label string) error {
 			Msg("No definitions were deleted")
 
 		return fmt.Errorf("No definitions were deleted")
+	}
+
+	return nil
+}
+
+/*
+ * Get query formatting rules
+ */
+func (d *Database) getFormats() (*Formats, error) {
+	formats := &Formats{}
+	filter := bson.M{"_id": "rules"}
+
+	ctx, cancel := d.newContext()
+	defer cancel()
+
+	err := d.Formats.FindOne(ctx, filter).Decode(&formats)
+	if err != nil {
+		return formats, err
+	}
+
+	return formats, nil
+}
+
+func (d *Database) getFormatsJSON() (string, error) {
+	formats, err := d.getFormats()
+	if err != nil {
+		return "", err
+	}
+
+	var f map[string][]string
+
+	err = yaml.Unmarshal([]byte(formats.Content), &f)
+	if err != nil {
+		return "", err
+	}
+
+	b, err := json.Marshal(f)
+	if err != nil {
+		return "", err
+	}
+
+	return string(b), nil
+}
+
+/*
+ * Update query YAML formatting rules
+ */
+func (d *Database) setFormats(content string) error {
+	obj := &Formats{
+		ID:      "rules",
+		Content: content,
+	}
+
+	filter := bson.M{"_id": obj.ID}
+	update := bson.M{"$set": obj}
+
+	opts := options.UpdateOne().SetUpsert(true)
+
+	ctx, cancel := d.newContext()
+	defer cancel()
+
+	_, err := d.Formats.UpdateOne(ctx, filter, update, opts)
+	if err != nil {
+		log.Error().Msg("Can't update formats: " + err.Error())
+		return err
 	}
 
 	return nil

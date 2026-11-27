@@ -55,7 +55,6 @@ type Config struct {
 	} `yaml:"upload"`
 
 	Groups   string `yaml:"groups"`
-	Formats  string `yaml:"formats"`
 	Features string `yaml:"features"`
 	Docs     string `yaml:"docs"`
 
@@ -65,6 +64,7 @@ type Config struct {
 		Notes       string `yaml:"notes"`
 		Sessions    string `yaml:"sessions"`
 		Definitions string `yaml:"definitions"`
+		Formats     string `yaml:"formats"`
 		Cache       string `yaml:"cache"`
 		Settings    string `yaml:"settings"`
 		Timeout     int    `yaml:"timeout"`

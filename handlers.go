@@ -177,6 +177,14 @@ func indexHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	formats, err := db.getFormatsJSON()
+	if err != nil {
+		log.Error().
+			Str("ip", ip).
+			Str("username", username).
+			Msg("Can't get query formatting rules in JSON: " + err.Error())
+	}
+
 	// Collect dynamic data
 	templateData := &TemplateData{
 		Account:        account,

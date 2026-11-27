@@ -1,168 +1,69 @@
-# Makefile example.
-# Check the installation manual about the changes needed before using it
-SHELL=/usr/bin/bash
-
-# Import Go env variables
-export PATH := $(PATH):$(GOROOT)/bin:$(GOPATH)/bin
+# Setup env variables
+VERSION     := $(strip $(shell cat VERSION 2>/dev/null || echo "dev"))
 
 IMAGE_NAME  := graphoscope
 REMOTE      := root@localhost
 REMOTE_PATH := /opt/graphoscope
-VERSION     := $(shell cat VERSION)
+ARCHIVE     := $(IMAGE_NAME)-linux-amd64-v$(VERSION).tar.gz
 
 
-# Build plugins and binary file to deploy
-compile:
-	mkdir -p build/plugins
-	rm -rf build/plugins/* build/$(IMAGE_NAME)*
+.PHONY: build save install-remote run run-go update update-remote uninstall uninstall-remote plugins-local test mod lint
 
-	docker build --target plugins-builder -t $(IMAGE_NAME)-plugins:$(VERSION) -f Dockerfile .
-	docker run --rm --entrypoint sh \
-	           -v $(shell pwd)/build/plugins:/opt/mount:Z \
-	           $(IMAGE_NAME)-plugins:$(VERSION) \
-	           -c "cp -r /go/plugins/* /opt/mount/"
 
-	docker build --target service-builder -t $(IMAGE_NAME)-service:$(VERSION) -f Dockerfile .
-	docker run --rm --entrypoint sh \
-	           -v $(shell pwd)/build:/opt/mount:Z \
-	           $(IMAGE_NAME)-service:$(VERSION) \
-	           -c "cp /go/graphoscope /opt/mount/"
+# Build image
+build:
+	VERSION=$(VERSION) podman build -t $(IMAGE_NAME):$(VERSION) .
 
-	tar -czvf build/$(IMAGE_NAME)-linux-amd64-v$(VERSION).tar.gz \
-	          assets \
-	          certs/graphoscope.* \
-	          docs \
-	          files/graphoscope.service \
-	          files/*.example \
-	          files/demo.csv \
-	          files/features.yaml \
-	          graphoscope.yaml.example \
-	          Makefile.example \
-	          VERSION \
-	          -C build plugins graphoscope
-
-# Run local installation
-install:
-	# Systemd files
-	cp files/graphoscope.service /etc/systemd/system/
-	chmod 644 /etc/systemd/system/graphoscope.service
-	systemctl daemon-reload
-	systemctl stop graphoscope
-
-	# Prepare needed folders
-	mkdir -p /etc/$(IMAGE_NAME)/certs
-	mkdir -p $(REMOTE_PATH)/{files,upload}
-	mkdir -p /var/log/$(IMAGE_NAME)
-
-	# Copy the content
-	cp graphoscope.yaml.example   /etc/$(IMAGE_NAME)/graphoscope.yaml
-	cp certs/graphoscope.*        /etc/$(IMAGE_NAME)/certs/
-	cp files/*.example            $(REMOTE_PATH)/files/
-	cp files/groups.json.example  $(REMOTE_PATH)/files/groups.json
-	cp files/formats.yaml.example $(REMOTE_PATH)/files/formats.yaml
-	cp files/demo.csv             $(REMOTE_PATH)/files/
-
-	chmod 600 /etc/$(IMAGE_NAME)/graphoscope.yaml
-	chmod 600 /etc/$(IMAGE_NAME)/certs/*
-
-	# Updatable assets, sync with the "update" target
-	cp -r plugins          $(REMOTE_PATH)/
-	cp -r assets           $(REMOTE_PATH)/
-	cp -r docs             $(REMOTE_PATH)/
-	cp graphoscope         $(REMOTE_PATH)/
-	cp files/features.yaml $(REMOTE_PATH)/files/
-	cp VERSION             $(REMOTE_PATH)/
-
-	chmod 744 $(REMOTE_PATH)/$(IMAGE_NAME)
+# Export image as an archive
+save: build
+	VERSION=$(VERSION) podman save $(IMAGE_NAME):$(VERSION) | gzip > build/$(ARCHIVE)
 
 # Install on the remote server
 install-remote:
-	# Systemd files
-	scp files/graphoscope.service $(REMOTE):/etc/systemd/system/
-	ssh $(REMOTE) chmod 644 /etc/systemd/system/graphoscope.service
-	ssh $(REMOTE) systemctl daemon-reload
-	ssh $(REMOTE) systemctl stop graphoscope
-
-	# Prepare needed folders
-	ssh $(REMOTE) mkdir -p /etc/$(IMAGE_NAME)/certs
-	ssh $(REMOTE) mkdir -p $(REMOTE_PATH)/{files,plugins,upload}
-	ssh $(REMOTE) mkdir -p /var/log/$(IMAGE_NAME)
+	# Prepare folders
+	ssh $(REMOTE) mkdir -p $(REMOTE_PATH)/certs
 
 	# Copy the content
-	scp graphoscope.yaml.example   $(REMOTE):/etc/$(IMAGE_NAME)/graphoscope.yaml
-	scp certs/graphoscope.*        $(REMOTE):/etc/$(IMAGE_NAME)/certs/
-	scp files/*.example            $(REMOTE_PATH)/files/
-	scp files/groups.json.example  $(REMOTE):$(REMOTE_PATH)/files/groups.json
-	scp files/formats.yaml.example $(REMOTE):$(REMOTE_PATH)/files/formats.yaml
-	scp files/demo.csv             $(REMOTE):$(REMOTE_PATH)/files/
+	scp .env.example         $(REMOTE):$(REMOTE_PATH)/.env
+	scp graphoscope.yaml     $(REMOTE):$(REMOTE_PATH)/graphoscope.yaml
+	scp docker-compose.yaml  $(REMOTE):$(REMOTE_PATH)/docker-compose.yaml
+	scp docker-init-mongo.js $(REMOTE):$(REMOTE_PATH)/docker-init-mongo.js
 
-	ssh $(REMOTE) chmod 600 /etc/$(IMAGE_NAME)/graphoscope.yaml
-	ssh $(REMOTE) chmod 600 /etc/$(IMAGE_NAME)/certs/*
+	ssh $(REMOTE) chmod 600 $(REMOTE_PATH)/*
+	ssh $(REMOTE) chmod 700 $(REMOTE_PATH)/certs
 
-	# Updatable assets, sync with the "update-remote" target
-	scp -r assets           $(REMOTE):$(REMOTE_PATH)/
-	scp -r docs             $(REMOTE):$(REMOTE_PATH)/
-	scp -r build/plugins    $(REMOTE):$(REMOTE_PATH)/
-	scp build/$(IMAGE_NAME) $(REMOTE):$(REMOTE_PATH)/
-	scp files/features.yaml $(REMOTE):$(REMOTE_PATH)/files/
-	scp VERSION             $(REMOTE):$(REMOTE_PATH)/
+# Run existing image
+run:
+	podman-compose up -d
 
-	ssh $(REMOTE) chmod 744 $(REMOTE_PATH)/$(IMAGE_NAME)
+# Run existing project
+run-go:
+	set -a && . ./.env && set +a && CONFIG=graphoscope.yaml MONGO_HOST="127.0.0.1:27017" go run *.go
 
 # Update existing local service,
 # sync with the "install" target
 update:
-	systemctl stop graphoscope
-
-	# Clear old data
-	rm -rf $(REMOTE_PATH)/assets $(REMOTE_PATH)/docs $(REMOTE_PATH)/plugins
-
-	# Copy new content
-	cp -r plugins          $(REMOTE_PATH)/
-	cp -r assets           $(REMOTE_PATH)/
-	cp -r docs             $(REMOTE_PATH)/
-	cp graphoscope         $(REMOTE_PATH)/
-	cp files/features.yaml $(REMOTE_PATH)/files/
-	cp VERSION             $(REMOTE_PATH)/
-
-	chmod 744 $(REMOTE_PATH)/$(IMAGE_NAME)
-	systemctl start graphoscope
+	podman rm -f graphoscope
+	podman-compose up -d
 
 # Update existing remote service,
 # sync with the "install-remote" target
 update-remote:
-	ssh $(REMOTE) systemctl stop graphoscope
-
-	# Clear old data
-	ssh $(REMOTE) rm -rf    $(REMOTE_PATH)/{assets,docs,plugins}
+	ssh $(REMOTE) podman rm -f graphoscope
 
 	# Copy new content
-	scp -r assets           $(REMOTE):$(REMOTE_PATH)/
-	scp -r docs             $(REMOTE):$(REMOTE_PATH)/
-	scp -r build/plugins    $(REMOTE):$(REMOTE_PATH)/
-	scp build/$(IMAGE_NAME) $(REMOTE):$(REMOTE_PATH)/
-	scp files/features.yaml $(REMOTE):$(REMOTE_PATH)/files/
-	scp VERSION             $(REMOTE):$(REMOTE_PATH)/
-
-	ssh $(REMOTE) chmod 744 $(REMOTE_PATH)/$(IMAGE_NAME)
-	ssh $(REMOTE) systemctl start graphoscope
+	scp build/$(ARCHIVE) $(REMOTE):$(REMOTE_PATH)/
+	ssh $(REMOTE) "cd $(REMOTE_PATH) && gunzip -c $(ARCHIVE) | docker load && rm $(ARCHIVE)"
+	ssh $(REMOTE) podman-compose up -d
 
 # Uninstall the service
 uninstall:
-	systemctl stop graphoscope
-
-	rm -rf $(REMOTE_PATH)
-	rm -rf /var/log/$(IMAGE_NAME)
-	rm -rf /etc/$(IMAGE_NAME)
-	rm -rf /etc/systemd/system/graphoscope.service
+	podman-compose down -v
 
 uninstall-remote:
-	ssh $(REMOTE) systemctl stop graphoscope
+	ssh $(REMOTE) podman-compose down -v
 
 	ssh $(REMOTE) rm -rf $(REMOTE_PATH)
-	ssh $(REMOTE) rm -rf /var/log/$(IMAGE_NAME)
-	ssh $(REMOTE) rm -rf /etc/$(IMAGE_NAME)
-	ssh $(REMOTE) rm -rf /etc/systemd/system/graphoscope.service
 
 # Build plugins locally, mainly for development
 plugins-local:
@@ -223,9 +124,7 @@ mod:
 	go get -u ./...
 	go mod tidy
 
-# Check for Golang errors & inefficient code. Install with:
-# curl -sfL https://install.goreleaser.com/github.com/golangci/golangci-lint.sh | sh
-# mv bin/golangci-lint "$GOPATH/bin/" && rm -rf bin
+# Check for Golang errors & inefficient code. Install info:
+# https://golangci-lint.run/docs/welcome/install/local/
 lint:
-	golangci-lint run --timeout=2m --enable=revive --enable=gosec --enable=govet --enable=prealloc --exclude-dirs "(ideas)" ./...
-	# golint .
+	golangci-lint run ./...

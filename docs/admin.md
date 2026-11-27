@@ -167,22 +167,15 @@ queryFields:
 
 ## Query auto-formatting rules
 
-`format` button converts a list of comma or space separated indicators into a correct SQL query. To allow the service to understand the type (group) of each indicator formatting rules must be created: `files/formats.yaml.example` can be used as an example and shows the rules for some groups by default.
+`format` button converts a list of comma or space separated indicators into a correct SQL query. To allow the service to understand the type (group) of each indicator formatting rules must be created: menu `Administration` -> `Formats` can be used as an example and shows the rules for some groups by default.
 
-Syntax:
-```yaml
-indicator's group:
-    - regexp 1 to detect it
-    - regexp 2 to detect it
-    - ...
-```
 Example:
 ```yaml
 email:
     - ^[\%\w\.+-]+@[\%\w\.]+\.[\%a-zA-Z]{1,9}$
 ```
 
-To add a non-default group - append it's name to the YAML file with a list of regexps to detect it and restart the service.
+To add a non-default group - append it's name to the YAML with a list of regexps to detect it.
 
 
 ## Debug info

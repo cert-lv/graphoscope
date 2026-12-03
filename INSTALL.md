@@ -19,6 +19,8 @@ git clone https://github.com/cert-lv/graphoscope
 ```sh
 cd /opt/go/src/github.com/cert-lv/graphoscope/
 cp Makefile.example Makefile
+cp Dockerfile.example Dockerfile
+cp docker-compose.yaml.example docker-compose.yaml
 ```
 and edit `Makefile`s according to your needs:
 set a `REMOTE` variable to your remote user and host,
@@ -31,7 +33,6 @@ Configure a Graphoscope service:
 ```sh
 cd /opt/go/src/github.com/cert-lv/graphoscope/
 mkdir ideas
-cp graphoscope.yaml ideas/graphoscope-local.yaml
 cp .env.example .env
 chmod 600 .env
 ```
@@ -41,7 +42,7 @@ Most probably you want to edit host and files paths.
 
 Run:
 ```sh
-docker compose up -d mongodb
+docker-compose up -d mongodb
 make run-go
 ```
 Open in a browser: `https://server:8000`, where **server** is your host IP.
@@ -59,7 +60,7 @@ Create required files in `/opt/graphoscope/`:
 
 - copy `.env.example` as `.env`
 - copy `graphoscope.yaml.example` as `graphoscope.yaml`
-- copy `docker-compose.yaml`
+- copy `docker-compose.yaml.example` as `docker-compose.yaml`
 - copy `docker-init-mongo.js`
 - make directory `certs` and put repo's SSL/TLS cert/key in there
 
@@ -70,13 +71,13 @@ Edit `.env` and set unique credentials and keys for your server.
 
 Start the service:
 ```sh
-docker compose up -d
+docker-compose up -d
 ```
-Now there is an HTTPS service running on port `TCP 4501` by default.
+Now there is an HTTPS service running on port `TCP 443` by default.
 If there are no errors - replace default `graphoscope.crt` and `graphoscope.key`
 with your own HTTPS cert & key and restart a Graphoscope service:
 ```sh
-docker compose restart
+docker-compose restart
 ```
 
 It is useful from time to time to remove all dangling docker images to free disk space:

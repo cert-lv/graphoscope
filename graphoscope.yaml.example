@@ -98,9 +98,6 @@ upload:
 # Web GUI related settings
 #
 
-# Graph styling groups definition
-groups: files/groups.json
-
 # List of the latest service features
 features: files/features.yaml
 

@@ -1,0 +1,88 @@
+################################################################################
+#                            STEP 1. Build plugins                             #
+################################################################################
+
+# Golang alpine, version must match main service's version
+FROM docker.io/golang:1.27.2-alpine AS builder
+
+# Install git + SSL ca certificates.
+# Git is required for fetching the dependencies.
+# Ca-certificates are required to call HTTPS endpoints
+RUN apk add --no-cache gcc libc-dev git ca-certificates && \
+    update-ca-certificates
+
+WORKDIR $GOPATH/src/github.com/cert-lv/graphoscope
+
+# Fetch dependencies
+COPY go.mod go.sum *.go ./
+RUN go mod download
+
+COPY pdk     ./pdk
+COPY plugins ./plugins
+
+# Setup output folders and build flags.
+# CGO_ENABLED=1 is required for Golang plugins
+RUN mkdir -p /go/plugins/sources /go/plugins/processors /go/plugins/outputs
+ENV CGO_ENABLED=1 GOOS=linux GOARCH=amd64
+
+# Build plugins in parallel where possible.
+# Special handling for sqlite (custom CGO_CFLAGS)
+RUN CGO_CFLAGS="-g -O2 -Wno-return-local-addr" go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/sqlite.so ./plugins/src/sqlite
+
+# Standard plugins sources build
+RUN go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/elasticsearch.v7.so  ./plugins/src/elasticsearch.v7 & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/elasticsearch.v8.so  ./plugins/src/elasticsearch.v8 & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/elasticsearch.v9.so  ./plugins/src/elasticsearch.v9 & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/http.so              ./plugins/src/http & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/rest.so              ./plugins/src/rest & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/mongodb.so           ./plugins/src/mongodb & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/postgresql.so        ./plugins/src/postgresql & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/redis.so             ./plugins/src/redis & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/mysql.so             ./plugins/src/mysql & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/file-csv.so          ./plugins/src/file/csv & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/misp.so              ./plugins/src/misp & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/pastelyzer.so        ./plugins/src/pastelyzer & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/abuseipdb.so         ./plugins/src/abuseipdb & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/hashlookup.so        ./plugins/src/hashlookup & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/circl_passive_ssl.so ./plugins/src/circl_passive_ssl & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/phishtank.so         ./plugins/src/phishtank & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/ipinfo.so            ./plugins/src/ipinfo & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/shodan.so            ./plugins/src/shodan & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/sources/recorded_future.so   ./plugins/src/recorded_future & \
+
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/processors/taxonomy.so       ./plugins/src/taxonomy & \
+    go build -buildmode=plugin -ldflags="-w" -o /go/plugins/processors/modify.so         ./plugins/src/modify & \
+    wait
+
+# Build the binary
+RUN go build -ldflags="-w -s" -o /go/graphoscope .
+
+
+################################################################################
+#                 STEP 2. Final image with needed files only                   #
+################################################################################
+FROM alpine:3.24
+
+# Add non-root user for security
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
+# Copy only the compiled binaries from the builder stage
+WORKDIR /graphoscope/
+COPY --from=builder --chown=appuser:appgroup /go/plugins     ./plugins
+COPY --from=builder --chown=appuser:appgroup /go/graphoscope ./app
+
+# Copy related files
+COPY --chown=appuser:appgroup assets  ./assets
+COPY --chown=appuser:appgroup docs    ./docs
+COPY --chown=appuser:appgroup files   ./files
+COPY --chown=appuser:appgroup VERSION ./VERSION
+
+USER appuser
+
+# Expose the port controller listens on
+EXPOSE 8000
+
+# Config file path
+ENV CONFIG="/graphoscope/graphoscope.yaml"
+
+CMD ["/graphoscope/app"]

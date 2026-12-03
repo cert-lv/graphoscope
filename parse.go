@@ -135,7 +135,7 @@ func parseSQL(sql string, includeDatetime bool, includeFields []string, replaceF
 	if !supportsSQL {
 		queries, err = splitQuery(query)
 		if err != nil {
-			return nil, fmt.Errorf("Can't split query: " + err.Error())
+			return nil, fmt.Errorf("Can't split query: %s", err.Error())
 		}
 	} else {
 		queries = append(queries, query)

@@ -180,10 +180,21 @@ func querySources(source, sql string, showLimited, includeDebug bool, username s
 					Msg("New request")
 
 				// Run the search
-				group.Go(func() error {
+				group.Go(func() (returnErr error) {
+					defer func() {
+						if r := recover(); r != nil {
+							log.Error().
+								Str("username", username).
+								Str("modified", sqlparser.String(query)).
+								Msgf("collector.Search panic: %s", debug.Stack())
+
+							returnErr = fmt.Errorf("collector.Search panic: %v", r)
+						}
+					}()
+
 					result, stat, debug, err := collector.Search(query)
 					if err != nil {
-						return fmt.Errorf("%s", err.Error())
+						return fmt.Errorf("Search error: %s", err.Error())
 					}
 
 					if stat != nil {
@@ -192,7 +203,7 @@ func querySources(source, sql string, showLimited, includeDebug bool, username s
 
 					response.Lock()
 
-					if stat == nil || (stat != nil && showLimited) {
+					if stat == nil || showLimited {
 						response.Relations = append(response.Relations, result...)
 					}
 

@@ -144,12 +144,27 @@ func setupCollectors() error {
 		source.Label = label
 
 		// Use needed plugin
-		plugin, ok := plugins[source.Plugin].(pdk.SourcePlugin)
-		if !ok {
+		raw, exists := plugins[source.Plugin]
+		if !exists || raw == nil {
 			log.Error().
 				Str("source", source.Name).
 				Str("plugin", source.Plugin).
 				Msg("No such plugin required by a collector")
+			continue
+		}
+
+		plugin, ok := raw.(pdk.SourcePlugin)
+		if !ok {
+			var reason any
+			func() {
+				defer func() { reason = recover() }()
+				_ = raw.(pdk.SourcePlugin)
+			}()
+
+			log.Error().
+				Str("source", source.Name).
+				Str("plugin", source.Plugin).
+				Msgf("Incomplete plugin: %v", reason)
 			continue
 		}
 

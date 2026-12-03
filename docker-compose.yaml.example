@@ -1,12 +1,12 @@
 services:
   graphoscope:
-    image: localhost/graphoscope:${VERSION:-dev}
+    image: localhost/graphoscope:latest
     container_name: graphoscope
     build: .
     env_file:
       - .env
     ports:
-      - "4501:8000"
+      - "443:8000"
     volumes:
       - ./graphoscope.yaml:/graphoscope/graphoscope.yaml:ro,z
       - ./certs:/graphoscope/certs:ro,z
@@ -37,4 +37,5 @@ volumes:
 
 networks:
   graphoscope:
+    name: graphoscope
     driver: bridge

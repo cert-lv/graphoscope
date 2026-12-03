@@ -414,6 +414,8 @@ class Search {
             } else {
                 const edge = {};
 
+                if (from.id === to.id) continue;
+
                 // Additional merge to convert all values to strings
                 edge.attributes = this.merge({}, entry.edge.attributes);
                 edge.attributes.source = [entry.source];
@@ -544,7 +546,7 @@ class Search {
                         elt.push(els.toString());
                 }
 
-            } else if (els) {  // Value sometimes is Null
+            } else if (els != null) {  // Value sometimes is Null
                 // Separate arrays and strings
                 if (Array.isArray(els))
                     target[key] = els;

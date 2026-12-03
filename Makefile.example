@@ -12,11 +12,11 @@ ARCHIVE     := $(IMAGE_NAME)-linux-amd64-v$(VERSION).tar.gz
 
 # Build image
 build:
-	VERSION=$(VERSION) podman build -t $(IMAGE_NAME):$(VERSION) .
+	docker build -t $(IMAGE_NAME):$(VERSION) -t $(IMAGE_NAME):latest .
 
 # Export image as an archive
 save: build
-	VERSION=$(VERSION) podman save $(IMAGE_NAME):$(VERSION) | gzip > build/$(ARCHIVE)
+	docker save $(IMAGE_NAME):latest | gzip > build/$(ARCHIVE)
 
 # Install on the remote server
 install-remote:
@@ -34,7 +34,7 @@ install-remote:
 
 # Run existing image
 run:
-	podman-compose up -d
+	docker-compose up -d
 
 # Run existing project
 run-go:
@@ -43,25 +43,25 @@ run-go:
 # Update existing local service,
 # sync with the "install" target
 update:
-	podman rm -f graphoscope
-	podman-compose up -d
+	docker rm -f $(IMAGE_NAME)
+	docker-compose up -d
 
 # Update existing remote service,
 # sync with the "install-remote" target
 update-remote:
-	ssh $(REMOTE) podman rm -f graphoscope
+	ssh $(REMOTE) docker rm -f $(IMAGE_NAME)
 
 	# Copy new content
 	scp build/$(ARCHIVE) $(REMOTE):$(REMOTE_PATH)/
 	ssh $(REMOTE) "cd $(REMOTE_PATH) && gunzip -c $(ARCHIVE) | docker load && rm $(ARCHIVE)"
-	ssh $(REMOTE) podman-compose up -d
+	ssh $(REMOTE) docker-compose up -d
 
 # Uninstall the service
 uninstall:
-	podman-compose down -v
+	docker-compose down -v
 
 uninstall-remote:
-	ssh $(REMOTE) podman-compose down -v
+	ssh $(REMOTE) docker-compose down -v
 
 	ssh $(REMOTE) rm -rf $(REMOTE_PATH)
 

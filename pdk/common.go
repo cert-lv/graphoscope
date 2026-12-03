@@ -30,7 +30,7 @@ import (
  *   y.z - will copy the value "hello"
  *   n.m - will copy the value "world", as there is no internal map "n"
  */
-func CopyPresentValues(source, target map[string]interface{}, keys []string) {
+func CopyPresentValues(source, target map[string]any, keys []string) {
 	for _, key := range keys {
 		// If the whole string is a key - just assign a value
 		if source[key] != nil {
@@ -44,7 +44,7 @@ func CopyPresentValues(source, target map[string]interface{}, keys []string) {
 				if strings.Contains(key, ".") {
 					s := strings.Split(key, ".")
 
-					if v, ok := right[s[0]].(map[string]interface{}); ok {
+					if v, ok := right[s[0]].(map[string]any); ok {
 						right = v
 					}
 
@@ -68,7 +68,7 @@ func CopyPresentValues(source, target map[string]interface{}, keys []string) {
  * Check whether the same nodes (by their ID) from different data source entries
  * contain identical attributes
  */
-func attributesAreIdentical(source, target interface{}, keys []string) bool {
+func attributesAreIdentical(source, target any, keys []string) bool {
 	if len(keys) == 0 {
 		return true
 	}
@@ -81,8 +81,8 @@ func attributesAreIdentical(source, target interface{}, keys []string) bool {
 		return false
 	}
 
-	s := source.(map[string]interface{})
-	t := target.(map[string]interface{})
+	s := source.(map[string]any)
+	t := target.(map[string]any)
 
 	for _, key := range keys {
 		// If target doesn't contain such attribute -
@@ -93,9 +93,9 @@ func attributesAreIdentical(source, target interface{}, keys []string) bool {
 
 		// Otherwise compare all the values
 		switch sts := s[key].(type) {
-		case []interface{}:
+		case []any:
 			switch tts := t[key].(type) {
-			case []interface{}:
+			case []any:
 				if len(sts) != len(tts) {
 					return false
 				}
@@ -131,10 +131,10 @@ func attributesAreIdentical(source, target interface{}, keys []string) bool {
  * If single relation's From.ID == To.ID, but even one attribute is different -
  * JavaScript-side will get both entries and merge their attributes
  */
-func ResultsContain(results []map[string]interface{}, entry map[string]interface{}, relation *Relation) bool {
+func ResultsContain(results []map[string]any, entry map[string]any, relation *Relation) bool {
 	for _, result := range results {
-		from := result["from"].(map[string]interface{})
-		to := result["to"].(map[string]interface{})
+		from := result["from"].(map[string]any)
+		to := result["to"].(map[string]any)
 
 		if from["id"] == entry[relation.From.ID] &&
 			to["id"] == entry[relation.To.ID] {
@@ -181,7 +181,7 @@ func IntSliceContains(slice []int, val int) bool {
 /*
  * Check whether the slice contains the given interface
  */
-func InterfaceSliceContains(slice []interface{}, val interface{}) bool {
+func InterfaceSliceContains(slice []any, val any) bool {
 	for _, item := range slice {
 		if item == val {
 			return true
@@ -194,7 +194,7 @@ func InterfaceSliceContains(slice []interface{}, val interface{}) bool {
 /*
  * Create relations from a data source response's single entry
  */
-func CreateRelations(source *Source, entry map[string]interface{}, unique map[string]bool, counter *int, mx *sync.Mutex, results *[]map[string]interface{}) {
+func CreateRelations(source *Source, entry map[string]any, unique map[string]bool, counter *int, mx *sync.Mutex, results *[]map[string]any) {
 	// Go through all the predefined relations and collect unique entries
 	for _, relation := range source.Relations {
 		if entry[relation.From.ID] != nil && entry[relation.To.ID] != nil &&
@@ -231,7 +231,7 @@ func CreateRelations(source *Source, entry map[string]interface{}, unique map[st
 			/*
 			 * FROM node with attributes
 			 */
-			from := map[string]interface{}{
+			from := map[string]any{
 				"id":     entry[relation.From.ID],
 				"group":  relation.From.Group,
 				"search": relation.From.Search,
@@ -251,14 +251,14 @@ func CreateRelations(source *Source, entry map[string]interface{}, unique map[st
 			}
 
 			if len(relation.From.Attributes) > 0 {
-				from["attributes"] = make(map[string]interface{})
-				CopyPresentValues(entry, from["attributes"].(map[string]interface{}), relation.From.Attributes)
+				from["attributes"] = make(map[string]any)
+				CopyPresentValues(entry, from["attributes"].(map[string]any), relation.From.Attributes)
 			}
 
 			/*
 			 * TO node
 			 */
-			to := map[string]interface{}{
+			to := map[string]any{
 				"id":     entry[relation.To.ID],
 				"group":  relation.To.Group,
 				"search": relation.To.Search,
@@ -278,30 +278,30 @@ func CreateRelations(source *Source, entry map[string]interface{}, unique map[st
 			}
 
 			if len(relation.To.Attributes) > 0 {
-				to["attributes"] = make(map[string]interface{})
-				CopyPresentValues(entry, to["attributes"].(map[string]interface{}), relation.To.Attributes)
+				to["attributes"] = make(map[string]any)
+				CopyPresentValues(entry, to["attributes"].(map[string]any), relation.To.Attributes)
 			}
 
 			// Resulting graph entry to return
-			result := make(map[string]interface{})
+			result := make(map[string]any)
 
 			/*
 			 * Edge between FROM and TO
 			 */
 			if relation.Edge != nil && (relation.Edge.Label != "" || len(relation.Edge.Attributes) > 0) {
-				result["edge"] = make(map[string]interface{})
+				result["edge"] = make(map[string]any)
 
 				if to["label"] != "" && to["label"] != nil {
-					result["edge"].(map[string]interface{})["label"] = to["label"]
+					result["edge"].(map[string]any)["label"] = to["label"]
 				} else if from["label"] != "" && from["label"] != nil {
-					result["edge"].(map[string]interface{})["label"] = from["label"]
+					result["edge"].(map[string]any)["label"] = from["label"]
 				} else if relation.Edge.Label != "" {
-					result["edge"].(map[string]interface{})["label"] = relation.Edge.Label
+					result["edge"].(map[string]any)["label"] = relation.Edge.Label
 				}
 
 				if len(relation.Edge.Attributes) > 0 {
-					result["edge"].(map[string]interface{})["attributes"] = make(map[string]interface{})
-					CopyPresentValues(entry, result["edge"].(map[string]interface{})["attributes"].(map[string]interface{}), relation.Edge.Attributes)
+					result["edge"].(map[string]any)["attributes"] = make(map[string]any)
+					CopyPresentValues(entry, result["edge"].(map[string]any)["attributes"].(map[string]any), relation.Edge.Attributes)
 				}
 			}
 

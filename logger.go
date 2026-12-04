@@ -16,6 +16,10 @@ func setupLogger() error {
 		TimeFormat: time.RFC3339,
 	}
 
+	if config.Environment == "prod" {
+		stdout.NoColor = true
+	}
+
 	log = zerolog.New(stdout).With().Timestamp().Logger()
 	zerolog.SetGlobalLevel(config.Log.Level)
 

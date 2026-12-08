@@ -262,6 +262,38 @@ class Filters {
     }
 
     /*
+     * Refresh & redraw nodes according to their actual visibility state
+     */
+    refreshFilterNodes() {
+        const updateArray = [],
+              clusters = [];
+
+        for (var n in this.application.graph.network.body.nodes) {
+            const node = this.application.graph.network.body.nodes[n];
+
+            if (!node.isCluster) {
+                if (this.hasEnabled(node.options.greenFiltersID))
+                    updateArray.push({ 'id': node.id, 'hidden': this.checkDisplayRedNode(node) });
+                else
+                    updateArray.push({ 'id': node.id, 'hidden': true });
+
+            } else {
+                clusters.push(node.id);
+            }
+        }
+
+        this.application.graph.network.body.data.nodes.update(updateArray);
+
+        for (var i = 0; i < clusters.length; i++) {
+            const cluster = clusters[i];
+
+            this.application.graph.network.clustering.updateClusteredNode( cluster, {
+                hidden: !this.clusterIsVisible(cluster)
+            });
+        }
+    }
+
+    /*
      * Show nodes related to the green filter by its ID
      */
     showGreenNodes(id) {
@@ -349,7 +381,7 @@ class Filters {
             if (node.options.greenFiltersID.hasOwnProperty(id)) {
                 delete node.options.greenFiltersID[id];
 
-                if (!this.hasEnabled(node.options.greenFiltersID)) {
+                if (Object.keys(node.options.greenFiltersID).length === 0) {
                     nodesToDelete.push({ 'id': node.id });
 
                     for (var i = 0; i < node.edges.length; i++) {
@@ -358,6 +390,9 @@ class Filters {
                 }
             }
         }
+
+        // Actualize related nodes visibility
+        this.refreshFilterNodes(id);
 
         // Delete filter related nodes & edges
         this.application.graph.network.body.data.nodes.remove(nodesToDelete);
